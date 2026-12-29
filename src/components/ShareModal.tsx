@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
 import { ArrowLeft, Download, Loader2, Moon, Share2, Sun, X } from 'lucide-react';
 import type {
@@ -7,7 +7,6 @@ import type {
   ShareTheme,
   WorkoutEntry,
 } from '../types/models';
-import { GorillaIcon } from './GorillaIcon';
 import {
   calcEntryMax1RM,
   calcEntryVolumeKg,
@@ -46,8 +45,37 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [generatingAction, setGeneratingAction] = useState<'share' | 'save' | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [savedPreviewUrl, setSavedPreviewUrl] = useState<string | null>(null);
+  const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
 
   const isDark = theme === 'dark';
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const fallbackLogoUrl = `${baseUrl}${isDark ? 'gorilla-logo-inverted.png' : 'gorilla-logo.png'}`;
+
+  // Preload gorilla logo as base64 data URL so iOS Safari html-to-image always renders it
+  useEffect(() => {
+    let active = true;
+    setLogoDataUrl(null);
+    fetch(fallbackLogoUrl)
+      .then((res) => res.blob())
+      .then(
+        (blob) =>
+          new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(String(reader.result));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(blob);
+          }),
+      )
+      .then((dataUrl) => {
+        if (active) setLogoDataUrl(dataUrl);
+      })
+      .catch(() => {
+        if (active) setLogoDataUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fallbackLogoUrl]);
 
   const dailyData = useMemo(() => {
     if (shareState.mode !== 'daily') return null;
@@ -395,14 +423,19 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                     className="flex items-center justify-between gap-2 pb-3"
                     style={{ borderBottom: `1px solid ${hairline}` }}
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <GorillaIcon className="w-7 h-7 shrink-0" inverted={isDark} showBg={false} />
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={logoDataUrl || fallbackLogoUrl}
+                        alt="Training MEMO ロゴ"
+                        className="w-8 h-8 object-contain shrink-0 select-none"
+                        draggable={false}
+                      />
                       <div className="min-w-0">
-                        <div className="text-[13px] font-bold tracking-tight leading-none whitespace-nowrap">
+                        <div className="text-[14px] font-bold tracking-tight leading-none whitespace-nowrap">
                           Training MEMO
                         </div>
                         <div
-                          className="text-[9px] font-medium tracking-[0.08em] mt-1 uppercase whitespace-nowrap"
+                          className="text-[9.5px] font-medium tracking-[0.08em] mt-1 uppercase whitespace-nowrap"
                           style={{ color: textSub }}
                         >
                           {dailyData && 'WORKOUT LOG'}
@@ -412,7 +445,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                       </div>
                     </div>
                     <div
-                      className="num text-[11px] font-semibold tracking-tight whitespace-nowrap shrink-0"
+                      className="num text-[11.5px] font-semibold tracking-tight whitespace-nowrap shrink-0"
                       style={{ color: textSub }}
                     >
                       {dailyData && formatShareDate(dailyData.date)}
@@ -436,12 +469,12 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                           style={{ borderRight: `1px solid ${hairline}` }}
                         >
                           <div
-                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            className="text-[9.5px] font-semibold tracking-[0.08em] uppercase"
                             style={{ color: textSub }}
                           >
                             VOLUME
                           </div>
-                          <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1 whitespace-nowrap">
+                          <div className="num text-[17px] font-bold tracking-tight leading-tight mt-1 whitespace-nowrap">
                             {formatVolume(dailyData.totalVolumeKg)}
                           </div>
                         </div>
@@ -450,23 +483,23 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                           style={{ borderRight: `1px solid ${hairline}` }}
                         >
                           <div
-                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            className="text-[9.5px] font-semibold tracking-[0.08em] uppercase"
                             style={{ color: textSub }}
                           >
                             SETS
                           </div>
-                          <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
+                          <div className="num text-[17px] font-bold tracking-tight leading-tight mt-1">
                             {dailyData.totalSets}
                           </div>
                         </div>
                         <div className="px-3 py-2.5 text-right">
                           <div
-                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            className="text-[9.5px] font-semibold tracking-[0.08em] uppercase"
                             style={{ color: textSub }}
                           >
                             EXERCISES
                           </div>
-                          <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
+                          <div className="num text-[17px] font-bold tracking-tight leading-tight mt-1">
                             {dailyData.entries.length}
                           </div>
                         </div>
@@ -487,21 +520,21 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                                   entryIdx === dailyData.entries.length - 1 ? '0px' : undefined,
                               }}
                             >
-                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                              <div className="flex items-center justify-between gap-2 mb-2">
                                 <div className="min-w-0 flex items-center gap-1.5">
                                   <span
-                                    className="text-[9px] font-semibold px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap"
+                                    className="text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap"
                                     style={{ backgroundColor: chipBg, color: textSub }}
                                   >
                                     {entry.bodyPartName}
                                   </span>
-                                  <span className="text-[12.5px] font-bold tracking-tight truncate">
+                                  <span className="text-[13.5px] font-bold tracking-tight truncate">
                                     {entry.exerciseName}
                                   </span>
                                 </div>
                                 {est.value > 0 && (
                                   <span
-                                    className="num text-[10px] font-semibold shrink-0 whitespace-nowrap"
+                                    className="num text-[11px] font-semibold shrink-0 whitespace-nowrap"
                                     style={{ color: accent }}
                                   >
                                     1RM {formatWeight(est.value)}
@@ -509,31 +542,31 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                                   </span>
                                 )}
                               </div>
-                              <div className="grid grid-cols-3 gap-1.5">
+                              <div className="grid grid-cols-2 gap-1.5">
                                 {entry.sets.map((s) => (
-                                  <span
+                                  <div
                                     key={s.id}
-                                    className="num flex items-center justify-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-semibold whitespace-nowrap overflow-hidden"
+                                    className="num flex items-center justify-between gap-1.5 rounded-lg px-2.5 py-1.5 whitespace-nowrap"
                                     style={{ backgroundColor: chipBg, color: textMain }}
                                   >
                                     <span
-                                      className="text-[8.5px] font-medium shrink-0"
+                                      className="text-[10.5px] font-medium shrink-0"
                                       style={{ color: textSub }}
                                     >
                                       #{s.setNumber}
                                     </span>
-                                    <span className="truncate">
-                                      {formatSetWeight(s, entry.unit)}×{s.reps}
+                                    <span className="text-[12px] font-bold tracking-tight flex items-center gap-1">
+                                      {formatSetWeight(s, entry.unit)} × {s.reps}
+                                      {s.assisted && (
+                                        <span
+                                          className="text-[9.5px] font-medium"
+                                          style={{ color: textSub }}
+                                        >
+                                          補
+                                        </span>
+                                      )}
                                     </span>
-                                    {s.assisted && (
-                                      <span
-                                        className="text-[8px] font-medium shrink-0"
-                                        style={{ color: textSub }}
-                                      >
-                                        補
-                                      </span>
-                                    )}
-                                  </span>
+                                  </div>
                                 ))}
                               </div>
                             </div>
