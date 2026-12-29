@@ -510,19 +510,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                             {dailyData.entries.length}
                           </div>
                         </div>
-                        <div className="px-2.5 py-2.5 text-right min-w-0">
-                          <div
-                            className="text-[9px] font-semibold tracking-[0.04em] whitespace-nowrap truncate"
-                            style={{ color: textSub }}
-                          >
-                            {dailyData.eq.label === 'シロナガスクジラ'
-                              ? 'クジラ'
-                              : dailyData.eq.label}
-                          </div>
-                          <div className="num text-[14px] font-bold tracking-tight leading-tight mt-1 flex items-center justify-end gap-1 whitespace-nowrap">
-                            <AnimalIcon animal={dailyData.eq.animal} className="w-4 h-4 shrink-0" />
-                            <span>×{dailyData.eq.count.toFixed(1)}</span>
-                          </div>
+                        <div className="px-2.5 py-2 flex items-center justify-center gap-1.5 min-w-0">
+                          <AnimalIcon animal={dailyData.eq.animal} className="w-7 h-7 shrink-0" />
+                          <span className="num text-[15px] font-bold tracking-tight whitespace-nowrap">
+                            ×{dailyData.eq.count.toFixed(1)}
+                          </span>
                         </div>
                       </div>
 
@@ -638,19 +630,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                             {formatVolume(monthlyData.totalVolumeKg)}
                           </div>
                         </div>
-                        <div className="px-3 py-2.5 text-right min-w-0">
-                          <div
-                            className="text-[9px] font-semibold tracking-[0.04em] whitespace-nowrap truncate"
-                            style={{ color: textSub }}
-                          >
-                            {monthlyData.eq.label === 'シロナガスクジラ'
-                              ? 'クジラ'
-                              : monthlyData.eq.label}
-                          </div>
-                          <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1.5 flex items-center justify-end gap-1 whitespace-nowrap">
-                            <AnimalIcon animal={monthlyData.eq.animal} className="w-4 h-4 shrink-0" />
-                            <span>×{monthlyData.eq.count.toFixed(1)}</span>
-                          </div>
+                        <div className="px-3 py-2 flex items-center justify-center gap-1.5 min-w-0">
+                          <AnimalIcon animal={monthlyData.eq.animal} className="w-7 h-7 shrink-0" />
+                          <span className="num text-[16px] font-bold tracking-tight whitespace-nowrap">
+                            ×{monthlyData.eq.count.toFixed(1)}
+                          </span>
                         </div>
                       </div>
 
