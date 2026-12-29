@@ -3,6 +3,7 @@ import {
   Check,
   Download,
   HardDrive,
+  RefreshCw,
   RotateCcw,
   Upload,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [timerInput, setTimerInput] = useState(String(defaultTimerSeconds));
+  const [reloading, setReloading] = useState(false);
 
   const showStatus = (msg: string) => {
     setErrorMessage(null);
@@ -103,6 +105,42 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     showStatus('初期種目プリセットを復元しました。');
   };
 
+  const handleCheckAndReload = async () => {
+    if (reloading) return;
+    setReloading(true);
+    try {
+      if (typeof navigator !== 'undefined' && navigator.onLine) {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          for (const reg of regs) {
+            try {
+              await reg.update();
+              if (reg.waiting) {
+                reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+              }
+            } catch {
+              // Ignore individual registration update errors
+            }
+          }
+        }
+        if (typeof caches !== 'undefined') {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((key) => caches.delete(key)));
+        }
+        setTimeout(() => {
+          window.location.reload();
+        }, 250);
+      } else {
+        showStatus('オフラインのため、現在のキャッシュのまま再読み込みします。');
+        setTimeout(() => {
+          window.location.reload();
+        }, 400);
+      }
+    } catch {
+      window.location.reload();
+    }
+  };
+
   return (
     <div className="space-y-3 pb-8">
       {statusMessage && (
@@ -169,6 +207,26 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </button>
           </div>
         </div>
+      </section>
+
+      {/* App Update & Reload */}
+      <section className="card-surface rounded-2xl p-3.5 space-y-2.5">
+        <h2 className="text-[11px] font-semibold text-[#64748B]">アプリ更新・リロード</h2>
+        <p className="text-[11px] text-[#64748B] leading-relaxed">
+          ホーム画面起動時に最新デザインへ更新します。保存済みの記録データ（IndexedDB）は消えません。
+        </p>
+        <button
+          type="button"
+          disabled={reloading}
+          onClick={handleCheckAndReload}
+          className="w-full h-10 bg-[#F5F6F8] rounded-xl text-[13px] font-semibold text-[#111827] flex items-center justify-center gap-1.5 active:scale-[0.98] disabled:opacity-60 transition-all"
+        >
+          <RefreshCw
+            className={`w-4 h-4 ${reloading ? 'animate-spin' : ''}`}
+            strokeWidth={1.75}
+          />
+          {reloading ? '更新を確認中...' : '最新バージョンを確認して再読み込み'}
+        </button>
       </section>
 
       {/* Data Backup */}
