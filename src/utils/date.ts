@@ -1,6 +1,12 @@
 import type { WeightPeriod } from '../types/models';
 
 const WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
+const WEEKDAYS_EN = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+export function formatShareDate(dateStr: string): string {
+  const d = parseDateStr(dateStr);
+  return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${WEEKDAYS_EN[d.getDay()]}`;
+}
 
 export function pad2(n: number): string {
   return String(n).padStart(2, '0');

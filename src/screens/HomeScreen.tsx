@@ -13,12 +13,14 @@ import { QuickWeightCard } from '../components/QuickWeightCard';
 import {
   calcEntryMax1RM,
   calcEntryVolumeKg,
+  formatSetWeight,
   formatVolume,
   formatWeight,
 } from '../utils/calculations';
 import {
   addDays,
   formatDateJa,
+  formatShortDate,
   getLastSixWeeks,
   getMonthKey,
   getTodayStr,
@@ -133,8 +135,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   }, [entries, year, month, selectedDate, todayStr]);
 
   return (
-    <div className="space-y-3.5 pb-6">
-      {/* Month Calendar */}
+    <div className="space-y-2.5 pb-4">
+      {/* 1. Sliding Month Calendar */}
       <MonthCalendar
         year={year}
         month={month}
@@ -146,61 +148,47 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         totalCount={totalCount}
       />
 
-      {/* Volume Summary with Animal Equivalency */}
-      <VolumeSummaryCard
-        volume7dKg={volume7dKg}
-        volume28dKg={volume28dKg}
-        volumeTotalKg={volumeTotalKg}
-        weeklyVolumes={weeklyVolumes}
-      />
-
-      {/* Quick Body Weight Card */}
-      <QuickWeightCard records={bodyWeights} />
-
-      {/* Main Action CTA */}
+      {/* 2. Primary CTA directly below Calendar (always above the fold on iPhone 8) */}
       <button
         type="button"
         onClick={() => onAddWorkout(selectedDate)}
-        className="w-full h-12 bg-[#111827] text-white rounded-xl font-semibold text-[15px] flex items-center justify-center gap-2 active:bg-[#374151] transition-colors shadow-sm"
+        className="w-full h-11 bg-[#111827] text-white rounded-xl font-semibold text-[14px] tracking-tight flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] active:bg-[#1F2937] transition-all"
       >
-        <Plus className="w-5 h-5" />
-        {isToday ? '今日のトレーニング追加' : `${formatDateJa(selectedDate, false)} に追加`}
+        <Plus className="w-[18px] h-[18px]" strokeWidth={2} />
+        {isToday ? '今日のトレーニングを追加' : `${formatShortDate(selectedDate)} にトレーニングを追加`}
       </button>
 
-      {/* Selected Day Workout List */}
-      <section className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3.5">
-        <div className="flex items-center justify-between mb-2.5">
-          <div>
-            <h2 className="text-[14px] font-bold text-[#111827]">
+      {/* 3. Selected Day's Workout List */}
+      <section className="card-surface rounded-2xl p-3.5">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h2 className="text-[13px] font-bold tracking-tight text-[#111827]">
               {isToday ? '今日の記録' : formatDateJa(selectedDate)}
             </h2>
             {dayEntries.length > 0 && (
-              <p className="num text-[11px] text-[#6B7280] mt-0.5">
-                {dayEntries.length}種目・合計 {formatVolume(dayVolumeKg)}
-              </p>
+              <span className="num text-[11px] text-[#64748B] truncate">
+                {dayEntries.length}種目 · {formatVolume(dayVolumeKg)}
+              </span>
             )}
           </div>
           {dayEntries.length > 0 && (
             <button
               type="button"
               onClick={() => onOpenDaySummary(selectedDate)}
-              className="text-[12px] font-semibold text-[#2563EB] flex items-center gap-0.5 px-2 py-1 rounded-lg hover:bg-white"
+              className="text-[11px] font-semibold text-[#2563EB] flex items-center gap-0.5 px-1.5 py-0.5 rounded-md active:bg-[#F5F6F8] shrink-0"
             >
               詳細
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           )}
         </div>
 
         {dayEntries.length === 0 ? (
-          <div className="bg-white border border-dashed border-[#E5E7EB] rounded-lg py-7 px-4 text-center">
-            <p className="text-[13px] text-[#6B7280]">まだトレーニング記録がありません</p>
-            <p className="text-[11px] text-[#9CA3AF] mt-1">
-              上のボタンから種目を追加してください
-            </p>
+          <div className="bg-[#F5F6F8] rounded-xl py-4 px-3 text-center">
+            <p className="text-[12px] text-[#64748B]">まだトレーニング記録がありません</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-[rgba(15,23,42,0.06)]">
             {dayEntries.map((entry) => {
               const est = calcEntryMax1RM(entry);
               return (
@@ -208,53 +196,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   key={entry.id}
                   type="button"
                   onClick={() => onEditEntry(entry)}
-                  className="w-full text-left bg-white border border-[#E5E7EB] rounded-lg p-3 active:bg-[#F3F4F6] transition-colors"
+                  className="w-full text-left py-2.5 first:pt-1 last:pb-1 active:opacity-65 transition-opacity"
                 >
-                  <div className="flex items-start justify-between gap-2 mb-1.5">
-                    <div className="min-w-0">
-                      <span className="inline-block text-[10px] font-semibold text-[#6B7280] bg-[#F7F8FA] border border-[#E5E7EB] rounded px-1.5 py-0.5 mr-1.5 align-middle">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[10px] font-medium text-[#64748B] bg-[#F5F6F8] rounded px-1.5 py-0.5 shrink-0">
                         {entry.bodyPartName}
                       </span>
-                      <span className="text-[14px] font-bold text-[#111827] align-middle">
+                      <span className="text-[13px] font-bold tracking-tight text-[#111827] truncate">
                         {entry.exerciseName}
                       </span>
                     </div>
                     {est.value > 0 && (
-                      <div className="text-right shrink-0">
-                        <div className="text-[10px] text-[#6B7280] leading-none">推定1RM</div>
-                        <div className="num text-[14px] font-bold text-[#2563EB] mt-0.5">
-                          {formatWeight(est.value)}
-                          <span className="text-[11px] font-medium ml-0.5">{est.unit}</span>
-                        </div>
-                      </div>
+                      <span className="num text-[11px] font-semibold text-[#2563EB] shrink-0">
+                        1RM {formatWeight(est.value)}
+                        {est.unit}
+                      </span>
                     )}
                   </div>
-                  <div className="space-y-1">
+                  <div className="flex flex-wrap gap-1">
                     {entry.sets.map((s) => (
-                      <div
+                      <span
                         key={s.id}
-                        className="flex items-center justify-between text-[12px] text-[#111827] py-0.5 border-t border-[#F3F4F6] first:border-t-0"
+                        className="num inline-flex items-center gap-1 bg-[#F5F6F8] rounded-md px-2 py-0.5 text-[11px] font-medium text-[#111827]"
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="num text-[11px] font-medium text-[#6B7280] w-6">
-                            #{s.setNumber}
-                          </span>
-                          <span className="num font-semibold">
-                            {formatWeight(s.weight)}
-                            {entry.unit} × {s.reps}回
-                          </span>
-                          {s.assisted && (
-                            <span className="text-[10px] font-medium text-[#6B7280] bg-[#F3F4F6] rounded px-1.5 py-0.5">
-                              補助
-                            </span>
-                          )}
-                        </div>
-                        {s.memo && (
-                          <span className="text-[11px] text-[#6B7280] truncate max-w-[110px]">
-                            {s.memo}
-                          </span>
-                        )}
-                      </div>
+                        <span className="text-[#94A3B8] text-[10px]">#{s.setNumber}</span>
+                        {formatSetWeight(s, entry.unit)}×{s.reps}
+                        {s.assisted && <span className="text-[9px] text-[#64748B]">補</span>}
+                      </span>
                     ))}
                   </div>
                 </button>
@@ -263,44 +232,57 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         )}
 
-        {/* Share buttons */}
-        <div className="grid grid-cols-1 gap-2 mt-3">
+        {/* Side-by-side compact share buttons */}
+        <div className="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-[rgba(15,23,42,0.06)]">
           <button
             type="button"
             disabled={dayEntries.length === 0}
             onClick={() => onOpenShare({ mode: 'daily', date: selectedDate })}
-            className="w-full h-10 bg-white border border-[#E5E7EB] rounded-lg text-[13px] font-semibold text-[#111827] flex items-center justify-center gap-1.5 active:bg-[#F3F4F6] disabled:opacity-40 transition-colors"
+            className="h-9 bg-[#F5F6F8] rounded-lg text-[12px] font-semibold text-[#111827] flex items-center justify-center gap-1.5 active:scale-[0.98] disabled:opacity-40 transition-all"
           >
-            <Share2 className="w-4 h-4" />
-            シェアする
+            <Share2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+            当日シェア
           </button>
           <button
             type="button"
             onClick={() => onOpenShare({ mode: 'monthly', year, month })}
-            className="w-full h-10 bg-white border border-[#E5E7EB] rounded-lg text-[13px] font-semibold text-[#111827] flex items-center justify-center gap-1.5 active:bg-[#F3F4F6] transition-colors"
+            className="h-9 bg-[#F5F6F8] rounded-lg text-[12px] font-semibold text-[#111827] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
           >
-            <CalendarDays className="w-4 h-4" />
-            月間サマリをシェアする
+            <CalendarDays className="w-3.5 h-3.5" strokeWidth={1.75} />
+            月間シェア
           </button>
         </div>
       </section>
 
-      {/* RM Calculator shortcut */}
+      {/* 4. Compact Volume Summary */}
+      <VolumeSummaryCard
+        volume7dKg={volume7dKg}
+        volume28dKg={volume28dKg}
+        volumeTotalKg={volumeTotalKg}
+        weeklyVolumes={weeklyVolumes}
+      />
+
+      {/* 5. Quick Body Weight Card */}
+      <QuickWeightCard records={bodyWeights} />
+
+      {/* 6. RM Calculator Shortcut */}
       <button
         type="button"
         onClick={onOpenRmCalc}
-        className="w-full bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl px-3.5 py-3 flex items-center justify-between active:bg-[#E5E7EB]/60 transition-colors"
+        className="card-surface w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between active:scale-[0.98] transition-all"
       >
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 bg-white border border-[#E5E7EB] rounded-lg flex items-center justify-center">
-            <Calculator className="w-4 h-4 text-[#111827]" />
+          <div className="w-8 h-8 bg-[#F5F6F8] rounded-lg flex items-center justify-center">
+            <Calculator className="w-4 h-4 text-[#111827]" strokeWidth={1.75} />
           </div>
           <div className="text-left">
-            <div className="text-[13px] font-bold text-[#111827]">RM計算ツール</div>
-            <div className="text-[11px] text-[#6B7280]">推定1RM〜12RMの換算表</div>
+            <div className="text-[13px] font-bold tracking-tight text-[#111827]">
+              RM計算ツール
+            </div>
+            <div className="text-[10px] text-[#64748B]">推定1RM〜12RMの換算表</div>
           </div>
         </div>
-        <ChevronRight className="w-4 h-4 text-[#6B7280]" />
+        <ChevronRight className="w-4 h-4 text-[#94A3B8]" strokeWidth={1.75} />
       </button>
     </div>
   );

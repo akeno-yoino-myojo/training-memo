@@ -4,8 +4,6 @@ export type ShareMode = 'daily' | 'monthly' | 'weight';
 
 export type ShareTheme = 'light' | 'dark';
 
-export type ShareRatio = '1:1' | '4:5' | '9:16';
-
 export type WeightPeriod = '1m' | '3m' | '1y' | 'all';
 
 export interface BodyPart {
@@ -31,6 +29,7 @@ export interface WorkoutSet {
   reps: number;
   assisted: boolean;
   memo: string;
+  isBodyweight?: boolean; // Optional for backward compatibility with existing records
 }
 
 export interface WorkoutEntry {

@@ -74,12 +74,10 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   const [subTab, setSubTab] = useState<HistorySubTab>('calendar');
   const [filterBpId, setFilterBpId] = useState<string>('ALL');
 
-  // Exercise chart state
   const [chartBpId, setChartBpId] = useState<string>('ALL');
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>('');
   const [metric, setMetric] = useState<'rm' | 'volume'>('rm');
 
-  // Weight tab state
   const [weightPeriod, setWeightPeriod] = useState<WeightPeriod>('3m');
   const [weightDate, setWeightDate] = useState<string>(getTodayStr());
   const [weightInput, setWeightInput] = useState<string>('');
@@ -93,7 +91,6 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     [bodyParts],
   );
 
-  // Calendar tab data
   const { filteredMarkedDates, selectedDayEntries } = useMemo(() => {
     const marked = new Set<string>();
     const dayList: WorkoutEntry[] = [];
@@ -109,7 +106,6 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     return { filteredMarkedDates: marked, selectedDayEntries: dayList };
   }, [entries, filterBpId, selectedDate]);
 
-  // Exercise options (include exercises with history even if soft-deleted)
   const exerciseOptions = useMemo(() => {
     const map = new Map<string, { id: string; name: string; bodyPartId: string; count: number }>();
     for (const ex of exercises) {
@@ -179,7 +175,6 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     return { maxRm, maxVol, latest, count: exerciseChartData.length };
   }, [exerciseChartData]);
 
-  // Weight tab data
   const filteredWeights = useMemo(() => {
     const start = getPeriodStartDate(weightPeriod);
     return bodyWeights
@@ -203,13 +198,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     const last = filteredWeights[filteredWeights.length - 1].weightKg;
     const min = Math.min(...filteredWeights.map((w) => w.weightKg));
     const max = Math.max(...filteredWeights.map((w) => w.weightKg));
-    return {
-      first,
-      last,
-      delta: last - first,
-      min,
-      max,
-    };
+    return { first, last, delta: last - first, min, max };
   }, [filteredWeights]);
 
   const handleSaveWeightForm = async (e: React.FormEvent) => {
@@ -233,9 +222,9 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   };
 
   return (
-    <div className="space-y-3.5 pb-6">
+    <div className="space-y-3 pb-4">
       {/* Segment Control */}
-      <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-1 grid grid-cols-3 gap-1">
+      <div className="bg-[#E8EBEF] rounded-xl p-0.5 grid grid-cols-3 gap-0.5">
         {(
           [
             { id: 'calendar', label: 'カレンダー' },
@@ -247,10 +236,10 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             key={tab.id}
             type="button"
             onClick={() => setSubTab(tab.id)}
-            className={`h-9 rounded-lg text-[13px] font-semibold transition-colors ${
+            className={`h-8 rounded-[10px] text-[12px] font-semibold transition-all ${
               subTab === tab.id
-                ? 'bg-[#111827] text-white shadow-xs'
-                : 'text-[#6B7280] active:bg-white'
+                ? 'bg-white text-[#111827] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                : 'text-[#64748B]'
             }`}
           >
             {tab.label}
@@ -260,34 +249,37 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
 
       {/* 1. Calendar View */}
       {subTab === 'calendar' && (
-        <div className="space-y-3.5">
-          {/* Body part filter chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            <button
-              type="button"
-              onClick={() => setFilterBpId('ALL')}
-              className={`px-3 py-1.5 rounded-full text-[12px] font-semibold shrink-0 transition-colors ${
-                filterBpId === 'ALL'
-                  ? 'bg-[#111827] text-white'
-                  : 'bg-[#F7F8FA] border border-[#E5E7EB] text-[#6B7280]'
-              }`}
-            >
-              ALL
-            </button>
-            {activeBodyParts.map((bp) => (
+        <div className="space-y-2.5">
+          {/* Body part filter chips with subtle right fade cue */}
+          <div className="relative">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-4 pb-0.5">
               <button
-                key={bp.id}
                 type="button"
-                onClick={() => setFilterBpId(bp.id)}
-                className={`px-3 py-1.5 rounded-full text-[12px] font-semibold shrink-0 transition-colors ${
-                  filterBpId === bp.id
+                onClick={() => setFilterBpId('ALL')}
+                className={`px-3 py-1 rounded-full text-[11px] font-semibold shrink-0 transition-all active:scale-[0.96] ${
+                  filterBpId === 'ALL'
                     ? 'bg-[#111827] text-white'
-                    : 'bg-[#F7F8FA] border border-[#E5E7EB] text-[#6B7280]'
+                    : 'card-surface text-[#64748B]'
                 }`}
               >
-                {bp.name}
+                ALL
               </button>
-            ))}
+              {activeBodyParts.map((bp) => (
+                <button
+                  key={bp.id}
+                  type="button"
+                  onClick={() => setFilterBpId(bp.id)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold shrink-0 transition-all active:scale-[0.96] ${
+                    filterBpId === bp.id
+                      ? 'bg-[#111827] text-white'
+                      : 'card-surface text-[#64748B]'
+                  }`}
+                >
+                  {bp.name}
+                </button>
+              ))}
+            </div>
+            <div className="pointer-events-none absolute top-0 right-0 bottom-0 w-6 bg-gradient-to-l from-[#F5F6F8] to-transparent" />
           </div>
 
           <MonthCalendar
@@ -299,48 +291,48 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             onSelectDate={onSelectDate}
           />
 
-          <section className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3.5">
-            <div className="flex items-center justify-between mb-2.5">
-              <h3 className="text-[14px] font-bold text-[#111827]">
+          <section className="card-surface rounded-2xl p-3.5">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-[13px] font-bold tracking-tight text-[#111827]">
                 {formatDateJa(selectedDate)}
               </h3>
               <button
                 type="button"
                 onClick={() => onAddWorkout(selectedDate)}
-                className="text-[12px] font-semibold text-[#2563EB] flex items-center gap-0.5"
+                className="text-[11px] font-semibold text-[#2563EB] flex items-center gap-0.5"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5" strokeWidth={2} />
                 追加
               </button>
             </div>
 
             {selectedDayEntries.length === 0 ? (
-              <div className="bg-white border border-dashed border-[#E5E7EB] rounded-lg py-6 text-center text-[12px] text-[#9CA3AF]">
+              <div className="bg-[#F5F6F8] rounded-xl py-5 text-center text-[12px] text-[#94A3B8]">
                 該当する記録がありません
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y divide-[rgba(15,23,42,0.06)]">
                 {selectedDayEntries.map((entry) => (
                   <button
                     key={entry.id}
                     type="button"
                     onClick={() => onEditEntry(entry)}
-                    className="w-full text-left bg-white border border-[#E5E7EB] rounded-lg px-3 py-2.5 flex items-center justify-between gap-2 active:bg-[#F3F4F6]"
+                    className="w-full text-left py-2.5 first:pt-1 last:pb-1 flex items-center justify-between gap-2 active:opacity-65 transition-opacity"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-semibold text-[#6B7280] bg-[#F7F8FA] border border-[#E5E7EB] rounded px-1.5 py-0.5">
+                        <span className="text-[10px] font-medium text-[#64748B] bg-[#F5F6F8] rounded px-1.5 py-0.5">
                           {entry.bodyPartName}
                         </span>
-                        <span className="text-[13px] font-bold text-[#111827] truncate">
+                        <span className="text-[13px] font-bold tracking-tight text-[#111827] truncate">
                           {entry.exerciseName}
                         </span>
                       </div>
-                      <p className="num text-[11px] text-[#6B7280] mt-1">
-                        {entry.sets.length}セット・{formatVolume(calcEntryVolumeKg(entry))}
+                      <p className="num text-[11px] text-[#64748B] mt-0.5">
+                        {entry.sets.length}セット · {formatVolume(calcEntryVolumeKg(entry))}
                       </p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#9CA3AF] shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-[#CBD5E1] shrink-0" strokeWidth={1.75} />
                   </button>
                 ))}
               </div>
@@ -351,8 +343,8 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
 
       {/* 2. Exercise Graph View */}
       {subTab === 'exercise' && (
-        <div className="space-y-3.5">
-          <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3 space-y-2.5">
+        <div className="space-y-2.5">
+          <div className="card-surface rounded-2xl p-3 space-y-2">
             <div className="grid grid-cols-1 gap-2">
               <select
                 aria-label="部位フィルタ"
@@ -361,7 +353,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                   setChartBpId(e.target.value);
                   setSelectedExerciseId('');
                 }}
-                className="w-full h-10 bg-white border border-[#E5E7EB] rounded-lg px-3 text-base text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                className="w-full h-9 bg-[#F5F6F8] rounded-lg px-3 text-base text-[#111827] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
               >
                 <option value="ALL">すべての部位</option>
                 {activeBodyParts.map((bp) => (
@@ -375,7 +367,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                 aria-label="種目選択"
                 value={effectiveExerciseId}
                 onChange={(e) => setSelectedExerciseId(e.target.value)}
-                className="w-full h-10 bg-white border border-[#E5E7EB] rounded-lg px-3 text-base font-medium text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                className="w-full h-9 bg-[#F5F6F8] rounded-lg px-3 text-base font-medium text-[#111827] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
               >
                 {exerciseOptions.length === 0 ? (
                   <option value="">種目がありません</option>
@@ -389,12 +381,14 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-1 bg-white border border-[#E5E7EB] rounded-lg p-0.5">
+            <div className="grid grid-cols-2 gap-0.5 bg-[#E8EBEF] rounded-lg p-0.5">
               <button
                 type="button"
                 onClick={() => setMetric('rm')}
-                className={`h-8 rounded-md text-[12px] font-semibold transition-colors ${
-                  metric === 'rm' ? 'bg-[#2563EB] text-white' : 'text-[#6B7280]'
+                className={`h-7 rounded-md text-[11px] font-semibold transition-all ${
+                  metric === 'rm'
+                    ? 'bg-white text-[#111827] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                    : 'text-[#64748B]'
                 }`}
               >
                 推定1RM推移
@@ -402,8 +396,10 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setMetric('volume')}
-                className={`h-8 rounded-md text-[12px] font-semibold transition-colors ${
-                  metric === 'volume' ? 'bg-[#2563EB] text-white' : 'text-[#6B7280]'
+                className={`h-7 rounded-md text-[11px] font-semibold transition-all ${
+                  metric === 'volume'
+                    ? 'bg-white text-[#111827] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                    : 'text-[#64748B]'
                 }`}
               >
                 総負荷量推移
@@ -412,53 +408,59 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
           </div>
 
           {exerciseStats && (
-            <div className="grid grid-cols-3 gap-2">
-              <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-2.5 text-center">
-                <div className="text-[10px] font-medium text-[#6B7280]">最高1RM</div>
-                <div className="num text-[15px] font-bold text-[#111827] mt-0.5">
+            <div className="card-surface rounded-2xl grid grid-cols-3 divide-x divide-[rgba(15,23,42,0.06)]">
+              <div className="p-2.5 text-center">
+                <div className="text-[10px] font-medium text-[#64748B]">最高1RM</div>
+                <div className="num text-[14px] font-bold tracking-tight text-[#111827] mt-0.5">
                   {formatWeight(exerciseStats.maxRm)}
-                  <span className="text-[10px] font-normal text-[#6B7280] ml-0.5">kg</span>
+                  <span className="text-[10px] font-normal text-[#64748B] ml-0.5">kg</span>
                 </div>
               </div>
-              <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-2.5 text-center">
-                <div className="text-[10px] font-medium text-[#6B7280]">最大負荷量</div>
-                <div className="num text-[15px] font-bold text-[#111827] mt-0.5">
+              <div className="p-2.5 text-center">
+                <div className="text-[10px] font-medium text-[#64748B]">最大負荷量</div>
+                <div className="num text-[14px] font-bold tracking-tight text-[#111827] mt-0.5">
                   {exerciseStats.maxVol.toLocaleString('ja-JP')}
-                  <span className="text-[10px] font-normal text-[#6B7280] ml-0.5">kg</span>
+                  <span className="text-[10px] font-normal text-[#64748B] ml-0.5">kg</span>
                 </div>
               </div>
-              <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-2.5 text-center">
-                <div className="text-[10px] font-medium text-[#6B7280]">記録回数</div>
-                <div className="num text-[15px] font-bold text-[#111827] mt-0.5">
+              <div className="p-2.5 text-center">
+                <div className="text-[10px] font-medium text-[#64748B]">記録回数</div>
+                <div className="num text-[14px] font-bold tracking-tight text-[#111827] mt-0.5">
                   {exerciseStats.count}
-                  <span className="text-[10px] font-normal text-[#6B7280] ml-0.5">回</span>
+                  <span className="text-[10px] font-normal text-[#64748B] ml-0.5">回</span>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Chart */}
-          <section className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3">
-            <div className="text-[11px] font-medium text-[#6B7280] mb-2">
+          <section className="card-surface rounded-2xl p-3">
+            <div className="text-[11px] font-medium text-[#64748B] mb-2">
               {metric === 'rm' ? '推定1RM（kg換算）' : '1日の総負荷量（kg換算）'}
             </div>
             {exerciseChartData.length === 0 ? (
-              <div className="h-48 flex items-center justify-center text-[12px] text-[#9CA3AF]">
+              <div className="h-44 flex items-center justify-center text-[12px] text-[#94A3B8]">
                 この種目の記録がまだありません
               </div>
             ) : (
               <div className="h-52 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={exerciseChartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                    <CartesianGrid stroke="#E5E7EB" strokeDasharray="3 3" vertical={false} />
+                  <LineChart
+                    data={exerciseChartData}
+                    margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      stroke="rgba(15,23,42,0.07)"
+                      strokeDasharray="3 3"
+                      vertical={false}
+                    />
                     <XAxis
                       dataKey="label"
-                      tick={{ fontSize: 11, fill: '#6B7280' }}
+                      tick={{ fontSize: 10, fill: '#64748B' }}
                       tickLine={false}
-                      axisLine={{ stroke: '#E5E7EB' }}
+                      axisLine={{ stroke: 'rgba(15,23,42,0.08)' }}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: '#6B7280' }}
+                      tick={{ fontSize: 10, fill: '#64748B' }}
                       tickLine={false}
                       axisLine={false}
                       domain={['auto', 'auto']}
@@ -466,8 +468,9 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#FFFFFF',
-                        border: '1px solid #E5E7EB',
-                        borderRadius: '8px',
+                        border: '1px solid rgba(15,23,42,0.08)',
+                        borderRadius: '10px',
+                        boxShadow: '0 4px 12px rgba(15,23,42,0.08)',
                         fontSize: '12px',
                       }}
                       formatter={(val: number) => [
@@ -482,7 +485,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                       type="monotone"
                       dataKey="value"
                       stroke="#2563EB"
-                      strokeWidth={2.5}
+                      strokeWidth={2.25}
                       dot={{ r: 3.5, fill: '#2563EB', strokeWidth: 0 }}
                       activeDot={{ r: 5, fill: '#111827' }}
                       isAnimationActive={false}
@@ -493,24 +496,23 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             )}
           </section>
 
-          {/* Session log list */}
           {exerciseChartData.length > 0 && (
-            <section className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl overflow-hidden">
-              <div className="px-3.5 py-2 text-[12px] font-semibold text-[#6B7280] border-b border-[#E5E7EB]">
+            <section className="card-surface rounded-2xl overflow-hidden">
+              <div className="px-3.5 py-2 bg-[#F8F9FB] text-[11px] font-semibold text-[#64748B] border-b border-[rgba(15,23,42,0.06)]">
                 履歴一覧
               </div>
-              <div className="divide-y divide-[#E5E7EB] bg-white">
+              <div className="divide-y divide-[rgba(15,23,42,0.05)] bg-white">
                 {[...exerciseChartData].reverse().map((row) => (
                   <div
                     key={row.date}
-                    className="px-3.5 py-2.5 flex items-center justify-between text-[13px]"
+                    className="px-3.5 py-2.5 flex items-center justify-between text-[12px]"
                   >
-                    <span className="num text-[#6B7280]">{formatDateJa(row.date, false)}</span>
+                    <span className="num text-[#64748B]">{formatDateJa(row.date, false)}</span>
                     <div className="num text-right">
                       <span className="font-bold text-[#111827]">
                         1RM {formatWeight(row.rm)}kg
                       </span>
-                      <span className="text-[11px] text-[#6B7280] ml-2">
+                      <span className="text-[11px] text-[#64748B] ml-2">
                         ({row.volume.toLocaleString('ja-JP')}kg)
                       </span>
                     </div>
@@ -524,16 +526,17 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
 
       {/* 3. Body Weight View */}
       {subTab === 'weight' && (
-        <div className="space-y-3.5">
-          {/* Period selector */}
-          <div className="grid grid-cols-4 gap-1 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-1">
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-4 gap-0.5 bg-[#E8EBEF] rounded-xl p-0.5">
             {PERIODS.map((p) => (
               <button
                 key={p}
                 type="button"
                 onClick={() => setWeightPeriod(p)}
-                className={`h-8 rounded-lg text-[12px] font-semibold transition-colors ${
-                  weightPeriod === p ? 'bg-[#111827] text-white' : 'text-[#6B7280]'
+                className={`h-8 rounded-[10px] text-[11px] font-semibold transition-all ${
+                  weightPeriod === p
+                    ? 'bg-white text-[#111827] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                    : 'text-[#64748B]'
                 }`}
               >
                 {getPeriodLabel(p)}
@@ -541,62 +544,65 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             ))}
           </div>
 
-          {/* Summary KPI strip */}
           {weightStats && (
-            <div className="grid grid-cols-3 gap-2">
-              <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-2.5 text-center">
-                <div className="text-[10px] font-medium text-[#6B7280]">最新体重</div>
-                <div className="num text-[16px] font-bold text-[#111827] mt-0.5">
+            <div className="card-surface rounded-2xl grid grid-cols-3 divide-x divide-[rgba(15,23,42,0.06)]">
+              <div className="p-2.5 text-center">
+                <div className="text-[10px] font-medium text-[#64748B]">最新体重</div>
+                <div className="num text-[15px] font-bold tracking-tight text-[#111827] mt-0.5">
                   {weightStats.last.toFixed(1)}
-                  <span className="text-[10px] font-normal text-[#6B7280] ml-0.5">kg</span>
+                  <span className="text-[10px] font-normal text-[#64748B] ml-0.5">kg</span>
                 </div>
               </div>
-              <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-2.5 text-center">
-                <div className="text-[10px] font-medium text-[#6B7280]">期間変化</div>
+              <div className="p-2.5 text-center">
+                <div className="text-[10px] font-medium text-[#64748B]">期間変化</div>
                 <div
-                  className={`num text-[16px] font-bold mt-0.5 ${
+                  className={`num text-[15px] font-bold tracking-tight mt-0.5 ${
                     weightStats.delta < 0 ? 'text-[#2563EB]' : 'text-[#111827]'
                   }`}
                 >
                   {weightStats.delta > 0
                     ? `+${weightStats.delta.toFixed(1)}`
                     : weightStats.delta.toFixed(1)}
-                  <span className="text-[10px] font-normal text-[#6B7280] ml-0.5">kg</span>
+                  <span className="text-[10px] font-normal text-[#64748B] ml-0.5">kg</span>
                 </div>
               </div>
-              <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-2.5 text-center">
-                <div className="text-[10px] font-medium text-[#6B7280]">最小 / 最大</div>
-                <div className="num text-[12px] font-bold text-[#111827] mt-1.5">
+              <div className="p-2.5 text-center">
+                <div className="text-[10px] font-medium text-[#64748B]">最小 / 最大</div>
+                <div className="num text-[12px] font-bold tracking-tight text-[#111827] mt-1">
                   {weightStats.min.toFixed(1)} / {weightStats.max.toFixed(1)}
                 </div>
               </div>
             </div>
           )}
 
-          {/* Weight Chart */}
-          <section className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-medium text-[#6B7280]">
-                体重推移（{getPeriodLabel(weightPeriod)}）
-              </span>
+          <section className="card-surface rounded-2xl p-3">
+            <div className="text-[11px] font-medium text-[#64748B] mb-2">
+              体重推移（{getPeriodLabel(weightPeriod)}）
             </div>
             {weightChartData.length === 0 ? (
-              <div className="h-44 flex items-center justify-center text-[12px] text-[#9CA3AF]">
+              <div className="h-44 flex items-center justify-center text-[12px] text-[#94A3B8]">
                 体重記録がありません
               </div>
             ) : (
               <div className="h-52 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={weightChartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                    <CartesianGrid stroke="#E5E7EB" strokeDasharray="3 3" vertical={false} />
+                  <LineChart
+                    data={weightChartData}
+                    margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      stroke="rgba(15,23,42,0.07)"
+                      strokeDasharray="3 3"
+                      vertical={false}
+                    />
                     <XAxis
                       dataKey="label"
-                      tick={{ fontSize: 11, fill: '#6B7280' }}
+                      tick={{ fontSize: 10, fill: '#64748B' }}
                       tickLine={false}
-                      axisLine={{ stroke: '#E5E7EB' }}
+                      axisLine={{ stroke: 'rgba(15,23,42,0.08)' }}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: '#6B7280' }}
+                      tick={{ fontSize: 10, fill: '#64748B' }}
                       tickLine={false}
                       axisLine={false}
                       domain={['dataMin - 1', 'dataMax + 1']}
@@ -604,8 +610,9 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#FFFFFF',
-                        border: '1px solid #E5E7EB',
-                        borderRadius: '8px',
+                        border: '1px solid rgba(15,23,42,0.08)',
+                        borderRadius: '10px',
+                        boxShadow: '0 4px 12px rgba(15,23,42,0.08)',
                         fontSize: '12px',
                       }}
                       formatter={(val: number) => [`${val.toFixed(1)} kg`, '体重']}
@@ -615,7 +622,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                       type="monotone"
                       dataKey="weight"
                       stroke="#2563EB"
-                      strokeWidth={2.5}
+                      strokeWidth={2.25}
                       dot={{ r: 3.5, fill: '#2563EB', strokeWidth: 0 }}
                       activeDot={{ r: 5, fill: '#111827' }}
                       isAnimationActive={false}
@@ -629,26 +636,25 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               type="button"
               disabled={filteredWeights.length === 0}
               onClick={() => onShareWeight(weightPeriod)}
-              className="mt-3 w-full h-10 bg-white border border-[#E5E7EB] rounded-lg text-[13px] font-semibold text-[#111827] flex items-center justify-center gap-1.5 disabled:opacity-40 active:bg-[#F3F4F6]"
+              className="mt-2.5 w-full h-9 bg-[#F5F6F8] rounded-lg text-[12px] font-semibold text-[#111827] flex items-center justify-center gap-1.5 disabled:opacity-40 active:scale-[0.98] transition-all"
             >
-              <Share2 className="w-4 h-4" />
+              <Share2 className="w-3.5 h-3.5" strokeWidth={1.75} />
               体重グラフをシェアする
             </button>
           </section>
 
-          {/* Add / Update Weight Form */}
           <form
             onSubmit={handleSaveWeightForm}
-            className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3 space-y-2"
+            className="card-surface rounded-2xl p-3 space-y-2"
           >
-            <div className="text-[12px] font-semibold text-[#6B7280]">体重を追加 / 更新</div>
+            <div className="text-[11px] font-semibold text-[#64748B]">体重を追加 / 更新</div>
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="date"
                 aria-label="日付"
                 value={weightDate}
                 onChange={(e) => setWeightDate(e.target.value)}
-                className="num h-10 bg-white border border-[#E5E7EB] rounded-lg px-2.5 text-base text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                className="num h-9 bg-[#F5F6F8] rounded-lg px-2.5 text-base text-[#111827] focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#2563EB]"
               />
               <div className="relative">
                 <input
@@ -659,9 +665,9 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                   aria-label="体重(kg)"
                   value={weightInput}
                   onChange={(e) => setWeightInput(e.target.value)}
-                  className="num w-full h-10 bg-white border border-[#E5E7EB] rounded-lg pl-3 pr-8 text-base font-semibold text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                  className="num w-full h-9 bg-[#F5F6F8] rounded-lg pl-3 pr-8 text-base font-semibold text-[#111827] focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#2563EB]"
                 />
-                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] text-[#6B7280]">
+                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[#64748B]">
                   kg
                 </span>
               </div>
@@ -672,25 +678,24 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                 placeholder="メモ（任意）"
                 value={weightMemo}
                 onChange={(e) => setWeightMemo(e.target.value)}
-                className="flex-1 h-10 bg-white border border-[#E5E7EB] rounded-lg px-3 text-base text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                className="flex-1 h-9 bg-[#F5F6F8] rounded-lg px-3 text-base text-[#111827] focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#2563EB]"
               />
               <button
                 type="submit"
-                className="h-10 px-4 bg-[#111827] text-white rounded-lg text-[13px] font-semibold shrink-0 active:bg-[#374151]"
+                className="h-9 px-4 bg-[#111827] text-white rounded-lg text-[12px] font-semibold shrink-0 active:scale-[0.97]"
               >
                 保存
               </button>
             </div>
           </form>
 
-          {/* Daily weight history list */}
-          <section className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl overflow-hidden">
-            <div className="px-3.5 py-2 text-[12px] font-semibold text-[#6B7280] border-b border-[#E5E7EB]">
+          <section className="card-surface rounded-2xl overflow-hidden">
+            <div className="px-3.5 py-2 bg-[#F8F9FB] text-[11px] font-semibold text-[#64748B] border-b border-[rgba(15,23,42,0.06)]">
               日別の体重記録
             </div>
-            <div className="divide-y divide-[#E5E7EB] bg-white">
+            <div className="divide-y divide-[rgba(15,23,42,0.05)] bg-white">
               {bodyWeights.length === 0 ? (
-                <div className="px-3.5 py-5 text-center text-[12px] text-[#9CA3AF]">
+                <div className="px-3.5 py-5 text-center text-[12px] text-[#94A3B8]">
                   まだ記録がありません
                 </div>
               ) : (
@@ -703,15 +708,15 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                     >
                       <div className="min-w-0">
                         <div className="flex items-baseline gap-2">
-                          <span className="num text-[12px] text-[#6B7280]">
+                          <span className="num text-[11px] text-[#64748B]">
                             {formatDateJa(rec.date, false)}
                           </span>
-                          <span className="num text-[15px] font-bold text-[#111827]">
+                          <span className="num text-[14px] font-bold tracking-tight text-[#111827]">
                             {rec.weightKg.toFixed(1)} kg
                           </span>
                         </div>
                         {rec.memo && (
-                          <p className="text-[11px] text-[#6B7280] truncate">{rec.memo}</p>
+                          <p className="text-[11px] text-[#64748B] truncate">{rec.memo}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
@@ -719,17 +724,17 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                           type="button"
                           onClick={() => handleEditWeightRow(rec)}
                           aria-label="体重編集"
-                          className="w-8 h-8 bg-[#F7F8FA] border border-[#E5E7EB] rounded-lg flex items-center justify-center text-[#111827]"
+                          className="w-7 h-7 bg-[#F5F6F8] rounded-lg flex items-center justify-center text-[#111827] active:scale-[0.94]"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
+                          <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteWeightRow(rec.date)}
                           aria-label="体重削除"
-                          className="w-8 h-8 bg-[#F7F8FA] border border-[#E5E7EB] rounded-lg flex items-center justify-center text-[#6B7280]"
+                          className="w-7 h-7 bg-[#F5F6F8] rounded-lg flex items-center justify-center text-[#64748B] active:scale-[0.94]"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                         </button>
                       </div>
                     </div>

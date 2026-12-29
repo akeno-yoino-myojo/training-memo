@@ -39,10 +39,38 @@ export function calcEntryVolumeKg(entry: WorkoutEntry): number {
   return toKg(raw, entry.unit);
 }
 
+export function formatSetWeight(
+  set: Pick<WorkoutSet, 'weight' | 'isBodyweight'>,
+  unit: WeightUnit,
+): string {
+  if (set.isBodyweight) {
+    return set.weight > 0 ? `自重 +${formatWeight(set.weight)}${unit}` : '自重';
+  }
+  return `${formatWeight(set.weight)}${unit}`;
+}
+
+export function isDefaultBodyweightExercise(
+  exerciseId: string,
+  exerciseName: string,
+  bodyPartId: string,
+): boolean {
+  const bwIds = new Set([
+    'ex-pull-up',
+    'ex-dips',
+    'ex-crunch',
+    'ex-ab-roller',
+    'ex-leg-raise',
+  ]);
+  if (bwIds.has(exerciseId) || bodyPartId === 'bp-abs') return true;
+  return /懸垂|チンニング|ディップス|腕立て|プッシュアップ|クランチ|アブローラー|レッグレイズ|プランク|自重/i.test(
+    exerciseName,
+  );
+}
+
 export function calcEntryMax1RM(entry: WorkoutEntry): { value: number; unit: WeightUnit } {
   let max = 0;
   for (const s of entry.sets) {
-    if (s.assisted) continue;
+    if (s.assisted || s.isBodyweight) continue;
     const est = calcEstimated1RM(s.weight, s.reps);
     if (est > max) max = est;
   }

@@ -3,7 +3,6 @@ import { toPng } from 'html-to-image';
 import { Download, Loader2, Moon, Share2, Sun, X } from 'lucide-react';
 import type {
   BodyWeightRecord,
-  ShareRatio,
   ShareState,
   ShareTheme,
   WorkoutEntry,
@@ -13,14 +12,15 @@ import { AnimalIcon } from './AnimalIcon';
 import {
   calcEntryMax1RM,
   calcEntryVolumeKg,
+  formatSetWeight,
   formatVolume,
   formatWeight,
   getAnimalEquivalency,
 } from '../utils/calculations';
 import {
   buildMonthGrid,
-  formatDateJa,
   formatMonthTitle,
+  formatShareDate,
   formatShortDate,
   getMonthKey,
   getPeriodLabel,
@@ -34,12 +34,7 @@ interface ShareModalProps {
   onClose: () => void;
 }
 
-const CARD_DIMENSIONS: Record<ShareRatio, { width: number; height: number }> = {
-  '1:1': { width: 360, height: 360 },
-  '4:5': { width: 360, height: 450 },
-  '9:16': { width: 360, height: 640 },
-};
-
+const EXPORT_WIDTH = 360; // At pixelRatio: 3 => 1080px crisp PNG
 const WEEK_LABELS = ['日', '月', '火', '水', '木', '金', '土'];
 
 export const ShareModal: React.FC<ShareModalProps> = ({
@@ -50,14 +45,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [theme, setTheme] = useState<ShareTheme>('light');
-  const [ratio, setRatio] = useState<ShareRatio>('4:5');
   const [generating, setGenerating] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const isDark = theme === 'dark';
-  const dim = CARD_DIMENSIONS[ratio];
 
-  // Prepare data for each share mode
   const dailyData = useMemo(() => {
     if (shareState.mode !== 'daily') return null;
     const list = entries
@@ -87,8 +79,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       totalSets += e.sets.length;
     }
     return {
-      year: shareState.year,
-      month: shareState.month,
       title: formatMonthTitle(shareState.year, shareState.month),
       cells: buildMonthGrid(shareState.year, shareState.month),
       marked,
@@ -128,9 +118,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       const options = {
         pixelRatio: 3,
         cacheBust: true,
-        backgroundColor: isDark ? '#111827' : '#FFFFFF',
+        backgroundColor: isDark ? '#0F1115' : '#FFFFFF',
       };
-      // Double render on iOS Safari to guarantee webfont/SVG rasterization
+      // Double render on iOS Safari to guarantee webfont/image rasterization
       await toPng(cardRef.current, options);
       const dataUrl = await toPng(cardRef.current, options);
 
@@ -173,32 +163,29 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     }
   };
 
-  // Scale preview to fit cleanly inside 375px screen width
-  const previewScale = 0.86;
-
-  // Color tokens for share card
-  const bg = isDark ? '#111827' : '#FFFFFF';
-  const surface = isDark ? '#1F2937' : '#F7F8FA';
-  const border = isDark ? '#374151' : '#E5E7EB';
-  const textMain = isDark ? '#FFFFFF' : '#111827';
-  const textSub = isDark ? '#9CA3AF' : '#6B7280';
+  // Swiss Editorial / Sport Log color tokens
+  const bg = isDark ? '#0F1115' : '#FFFFFF';
+  const surface = isDark ? '#181C23' : '#F5F6F8';
+  const hairline = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.08)';
+  const textMain = isDark ? '#F8FAFC' : '#111827';
+  const textSub = isDark ? '#94A3B8' : '#64748B';
   const accent = isDark ? '#60A5FA' : '#2563EB';
+  const chipBg = isDark ? 'rgba(255,255,255,0.06)' : '#F5F6F8';
 
-  // Pure inline SVG path for weight share chart (reliable with html-to-image on iOS)
   const renderWeightSvg = () => {
     if (!weightData || weightData.records.length === 0) {
       return (
         <div
-          className="h-full flex items-center justify-center text-[12px]"
+          className="h-32 flex items-center justify-center text-[11px]"
           style={{ color: textSub }}
         >
           データなし
         </div>
       );
     }
-    const w = 296;
-    const h = ratio === '9:16' ? 220 : ratio === '4:5' ? 160 : 120;
-    const padX = 16;
+    const w = 312;
+    const h = 152;
+    const padX = 14;
     const padY = 18;
     const min = weightData.min;
     const max = weightData.max;
@@ -220,8 +207,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         : '';
 
     return (
-      <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-        {/* Horizontal grid lines */}
+      <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
         {[0, 0.5, 1].map((t) => {
           const gy = padY + t * (h - padY * 2);
           const val = max - t * span;
@@ -232,7 +218,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 y1={gy}
                 x2={w - padX}
                 y2={gy}
-                stroke={border}
+                stroke={hairline}
                 strokeDasharray="3 3"
                 strokeWidth="1"
               />
@@ -244,7 +230,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         })}
 
         {areaPath && (
-          <path d={areaPath} fill={accent} fillOpacity={isDark ? '0.16' : '0.1'} />
+          <path d={areaPath} fill={accent} fillOpacity={isDark ? '0.18' : '0.1'} />
         )}
         {points.length > 1 && (
           <path
@@ -261,11 +247,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             key={p.r.date}
             cx={p.x}
             cy={p.y}
-            r={i === 0 || i === points.length - 1 ? 4 : 2.5}
+            r={i === 0 || i === points.length - 1 ? 3.8 : 2.3}
             fill={i === points.length - 1 ? textMain : accent}
           />
         ))}
-        {/* First & last date labels */}
         <text x={padX} y={h - 2} textAnchor="start" fill={textSub} fontSize="9">
           {formatShortDate(weightData.records[0].date)}
         </text>
@@ -280,339 +265,401 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end sm:justify-center items-center">
-      <div className="w-full max-w-[430px] max-h-[95dvh] bg-white rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-[430px] max-h-[94dvh] bg-[#F5F6F8] rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden">
         {/* Modal Header */}
-        <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between shrink-0">
-          <h2 className="text-[15px] font-bold text-[#111827]">シェア画像プレビュー</h2>
+        <div className="px-4 py-3 bg-white border-b border-[rgba(15,23,42,0.07)] flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[14px] font-bold tracking-tight text-[#111827]">
+              シェア画像プレビュー
+            </h2>
+            <span className="num text-[10px] font-medium text-[#64748B] bg-[#F5F6F8] rounded px-1.5 py-0.5">
+              自動サイズ
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={onClose}
             aria-label="閉じる"
-            className="w-8 h-8 rounded-full bg-[#F7F8FA] flex items-center justify-center text-[#111827]"
+            className="w-8 h-8 rounded-full bg-[#F5F6F8] flex items-center justify-center text-[#111827] active:scale-[0.94]"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        {/* Controls */}
-        <div className="px-4 py-2.5 border-b border-[#E5E7EB] flex items-center justify-between gap-2 shrink-0 bg-[#F7F8FA]">
-          {/* Theme Toggle */}
-          <div className="flex bg-white border border-[#E5E7EB] rounded-lg p-0.5">
+        {/* Theme Switcher */}
+        <div className="px-4 py-2 bg-white/80 border-b border-[rgba(15,23,42,0.06)] flex items-center justify-between shrink-0">
+          <span className="text-[11px] font-medium text-[#64748B]">カードテーマ</span>
+          <div className="inline-flex bg-[#E8EBEF] rounded-lg p-0.5">
             <button
               type="button"
               onClick={() => setTheme('light')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 ${
-                theme === 'light' ? 'bg-[#111827] text-white' : 'text-[#6B7280]'
+              className={`px-3 h-7 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-all ${
+                theme === 'light'
+                  ? 'bg-white text-[#111827] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                  : 'text-[#64748B]'
               }`}
             >
-              <Sun className="w-3.5 h-3.5" />
+              <Sun className="w-3.5 h-3.5" strokeWidth={1.75} />
               ライト
             </button>
             <button
               type="button"
               onClick={() => setTheme('dark')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 ${
-                theme === 'dark' ? 'bg-[#111827] text-white' : 'text-[#6B7280]'
+              className={`px-3 h-7 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-all ${
+                theme === 'dark'
+                  ? 'bg-[#111827] text-white shadow-[0_1px_2px_rgba(15,23,42,0.16)]'
+                  : 'text-[#64748B]'
               }`}
             >
-              <Moon className="w-3.5 h-3.5" />
+              <Moon className="w-3.5 h-3.5" strokeWidth={1.75} />
               ダーク
             </button>
           </div>
-
-          {/* Ratio Selector */}
-          <div className="flex bg-white border border-[#E5E7EB] rounded-lg p-0.5">
-            {(['1:1', '4:5', '9:16'] as ShareRatio[]).map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRatio(r)}
-                className={`num px-2 py-1 rounded-md text-[11px] font-semibold ${
-                  ratio === r ? 'bg-[#111827] text-white' : 'text-[#6B7280]'
-                }`}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
         </div>
 
-        {/* Preview Stage */}
-        <div className="flex-1 overflow-y-auto py-4 flex items-center justify-center bg-[#E5E7EB]/60">
+        {/* Preview Stage (scrollable for long 10+ set workouts) */}
+        <div className="flex-1 overflow-y-auto px-3 py-5 flex flex-col items-center justify-start">
           <div
-            style={{
-              width: dim.width * previewScale,
-              height: dim.height * previewScale,
-            }}
-            className="flex items-center justify-center"
+            className="rounded-xl overflow-hidden shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
+            style={{ width: `${EXPORT_WIDTH}px`, maxWidth: '100%' }}
           >
+            {/* Actual Auto-Height Export DOM (no CSS transform on cardRef itself) */}
             <div
+              ref={cardRef}
               style={{
-                transform: `scale(${previewScale})`,
-                transformOrigin: 'center center',
+                width: `${EXPORT_WIDTH}px`,
+                backgroundColor: bg,
+                color: textMain,
               }}
+              className="p-5 flex flex-col gap-4 font-sans"
             >
-              {/* Actual Export DOM */}
+              {/* Swiss Editorial Top Header */}
               <div
-                ref={cardRef}
-                style={{
-                  width: `${dim.width}px`,
-                  height: `${dim.height}px`,
-                  backgroundColor: bg,
-                  color: textMain,
-                  borderColor: border,
-                }}
-                className="p-5 flex flex-col justify-between overflow-hidden font-sans"
+                className="flex items-center justify-between gap-2 pb-3"
+                style={{ borderBottom: `1px solid ${hairline}` }}
               >
-                {/* Card Top Brand Header */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <GorillaIcon className="w-7 h-7" inverted={isDark} showBg={false} />
-                    <div>
-                      <div className="text-[13px] font-bold tracking-tight leading-none">
-                        Training MEMO
-                      </div>
-                      <div className="num text-[10px] mt-1" style={{ color: textSub }}>
-                        {dailyData && formatDateJa(dailyData.date)}
-                        {monthlyData && `${monthlyData.title} 月間サマリ`}
-                        {weightData && `体重推移（${weightData.periodLabel}）`}
-                      </div>
+                <div className="flex items-center gap-2 min-w-0">
+                  <GorillaIcon className="w-7 h-7 shrink-0" inverted={isDark} showBg={false} />
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-bold tracking-tight leading-none">
+                      Training MEMO
+                    </div>
+                    <div
+                      className="text-[9px] font-medium tracking-[0.08em] mt-1 uppercase"
+                      style={{ color: textSub }}
+                    >
+                      {dailyData && 'WORKOUT LOG'}
+                      {monthlyData && 'MONTHLY REPORT'}
+                      {weightData && `BODY WEIGHT · ${weightData.periodLabel}`}
                     </div>
                   </div>
                 </div>
+                <div
+                  className="num text-[11px] font-semibold tracking-tight shrink-0"
+                  style={{ color: textSub }}
+                >
+                  {dailyData && formatShareDate(dailyData.date)}
+                  {monthlyData && monthlyData.title}
+                  {weightData && weightData.records.length > 0 && formatShortDate(weightData.records[weightData.records.length - 1].date)}
+                </div>
+              </div>
 
-                {/* Card Body */}
-                {dailyData && (
-                  <div className="flex-1 flex flex-col justify-center gap-3 my-3 overflow-hidden">
-                    <div
-                      className="rounded-xl p-3 border grid grid-cols-3 gap-2"
-                      style={{ backgroundColor: surface, borderColor: border }}
-                    >
-                      <div>
-                        <div className="text-[9px]" style={{ color: textSub }}>
-                          総負荷量
+              {/* DAILY AUTO-HEIGHT CARD */}
+              {dailyData && (
+                <>
+                  {/* 3-Column Metrics Strip */}
+                  <div
+                    className="rounded-xl overflow-hidden"
+                    style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
+                  >
+                    <div className="grid grid-cols-3">
+                      <div className="px-3 py-2.5" style={{ borderRight: `1px solid ${hairline}` }}>
+                        <div
+                          className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                          style={{ color: textSub }}
+                        >
+                          VOLUME
                         </div>
-                        <div className="num text-[14px] font-bold mt-0.5">
+                        <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
                           {formatVolume(dailyData.totalVolumeKg)}
                         </div>
                       </div>
-                      <div className="text-center">
-                        <div className="text-[9px]" style={{ color: textSub }}>
-                          セット数
+                      <div
+                        className="px-3 py-2.5 text-center"
+                        style={{ borderRight: `1px solid ${hairline}` }}
+                      >
+                        <div
+                          className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                          style={{ color: textSub }}
+                        >
+                          SETS
                         </div>
-                        <div className="num text-[14px] font-bold mt-0.5">
+                        <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
                           {dailyData.totalSets}
                         </div>
                       </div>
-                      <div className="text-right">
-                        <div className="text-[9px]" style={{ color: textSub }}>
-                          種目数
+                      <div className="px-3 py-2.5 text-right">
+                        <div
+                          className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                          style={{ color: textSub }}
+                        >
+                          EXERCISES
                         </div>
-                        <div className="num text-[14px] font-bold mt-0.5">
+                        <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
                           {dailyData.entries.length}
                         </div>
                       </div>
                     </div>
 
-                    <div
-                      className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 px-2.5 border self-start"
-                      style={{ backgroundColor: surface, borderColor: border }}
-                    >
-                      <AnimalIcon animal={dailyData.eq.animal} className="w-3.5 h-3.5" />
-                      <span className="num text-[10px] font-semibold">
-                        {dailyData.eq.label} × {dailyData.eq.count.toFixed(1)}
-                      </span>
-                    </div>
+                    {dailyData.totalVolumeKg > 0 && (
+                      <div
+                        className="px-3 py-1.5 flex items-center justify-between text-[10px]"
+                        style={{ borderTop: `1px solid ${hairline}`, color: textSub }}
+                      >
+                        <span>動物換算</span>
+                        <span
+                          className="num font-semibold flex items-center gap-1"
+                          style={{ color: textMain }}
+                        >
+                          <AnimalIcon animal={dailyData.eq.animal} className="w-3.5 h-3.5" />
+                          {dailyData.eq.label} × {dailyData.eq.count.toFixed(1)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
-                    <div className="space-y-1.5 overflow-hidden">
-                      {dailyData.entries
-                        .slice(0, ratio === '1:1' ? 4 : ratio === '4:5' ? 6 : 10)
-                        .map((entry) => {
-                          const est = calcEntryMax1RM(entry);
-                          return (
-                            <div
-                              key={entry.id}
-                              className="border-b pb-1.5 last:border-b-0"
-                              style={{ borderColor: border }}
-                            >
-                              <div className="flex items-baseline justify-between gap-2">
-                                <span className="text-[11px] font-bold truncate">
-                                  {entry.exerciseName}
+                  {/* Full Exercises & Sets List (no truncation!) */}
+                  <div className="flex flex-col">
+                    {dailyData.entries.map((entry, entryIdx) => {
+                      const est = calcEntryMax1RM(entry);
+                      return (
+                        <div
+                          key={entry.id}
+                          className="py-2.5"
+                          style={{
+                            borderTop: entryIdx === 0 ? 'none' : `1px solid ${hairline}`,
+                            paddingTop: entryIdx === 0 ? '0px' : undefined,
+                            paddingBottom:
+                              entryIdx === dailyData.entries.length - 1 ? '0px' : undefined,
+                          }}
+                        >
+                          <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                            <div className="min-w-0 flex items-center gap-1.5">
+                              <span
+                                className="text-[9px] font-semibold px-1.5 py-0.5 rounded shrink-0"
+                                style={{ backgroundColor: chipBg, color: textSub }}
+                              >
+                                {entry.bodyPartName}
+                              </span>
+                              <span className="text-[12.5px] font-bold tracking-tight truncate">
+                                {entry.exerciseName}
+                              </span>
+                            </div>
+                            {est.value > 0 && (
+                              <span
+                                className="num text-[10px] font-semibold shrink-0"
+                                style={{ color: accent }}
+                              >
+                                1RM {formatWeight(est.value)}
+                                {est.unit}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {entry.sets.map((s) => (
+                              <span
+                                key={s.id}
+                                className="num inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-semibold"
+                                style={{ backgroundColor: chipBg, color: textMain }}
+                              >
+                                <span
+                                  className="text-[9px] font-medium"
+                                  style={{ color: textSub }}
+                                >
+                                  #{s.setNumber}
                                 </span>
-                                {est.value > 0 && (
+                                {formatSetWeight(s, entry.unit)} × {s.reps}
+                                {s.assisted && (
                                   <span
-                                    className="num text-[10px] font-semibold shrink-0"
-                                    style={{ color: accent }}
+                                    className="text-[8.5px] font-medium"
+                                    style={{ color: textSub }}
                                   >
-                                    1RM {formatWeight(est.value)}
-                                    {est.unit}
+                                    補
                                   </span>
                                 )}
-                              </div>
-                              <div
-                                className="num text-[10px] mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5"
-                                style={{ color: textSub }}
-                              >
-                                {entry.sets.map((s) => (
-                                  <span key={s.id}>
-                                    {formatWeight(s.weight)}
-                                    {entry.unit}×{s.reps}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })}
-                    </div>
-                  </div>
-                )}
-
-                {monthlyData && (
-                  <div className="flex-1 flex flex-col justify-center gap-3 my-3">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div
-                        className="rounded-xl p-3 border"
-                        style={{ backgroundColor: surface, borderColor: border }}
-                      >
-                        <div className="text-[10px]" style={{ color: textSub }}>
-                          トレーニング日数
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                        <div className="num text-[22px] font-bold leading-tight mt-0.5">
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {/* MONTHLY AUTO-HEIGHT CARD */}
+              {monthlyData && (
+                <>
+                  <div
+                    className="rounded-xl overflow-hidden"
+                    style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
+                  >
+                    <div className="grid grid-cols-2">
+                      <div className="px-3.5 py-3" style={{ borderRight: `1px solid ${hairline}` }}>
+                        <div
+                          className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                          style={{ color: textSub }}
+                        >
+                          WORKOUT DAYS
+                        </div>
+                        <div className="num text-[22px] font-bold tracking-tight leading-tight mt-0.5">
                           {monthlyData.days}
-                          <span className="text-[11px] font-normal ml-0.5" style={{ color: textSub }}>
+                          <span className="text-[11px] font-medium ml-1" style={{ color: textSub }}>
                             日
                           </span>
                         </div>
                       </div>
-                      <div
-                        className="rounded-xl p-3 border"
-                        style={{ backgroundColor: surface, borderColor: border }}
-                      >
-                        <div className="text-[10px]" style={{ color: textSub }}>
-                          月間総負荷量
+                      <div className="px-3.5 py-3 text-right">
+                        <div
+                          className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                          style={{ color: textSub }}
+                        >
+                          TOTAL VOLUME
                         </div>
-                        <div className="num text-[18px] font-bold leading-tight mt-1">
+                        <div className="num text-[18px] font-bold tracking-tight leading-tight mt-1.5">
                           {formatVolume(monthlyData.totalVolumeKg)}
                         </div>
                       </div>
                     </div>
-
-                    {/* Mini Calendar Grid */}
-                    <div
-                      className="rounded-xl p-2.5 border"
-                      style={{ backgroundColor: surface, borderColor: border }}
-                    >
-                      <div className="grid grid-cols-7 mb-1">
-                        {WEEK_LABELS.map((lbl) => (
-                          <div
-                            key={lbl}
-                            className="text-center text-[9px] font-medium"
-                            style={{ color: textSub }}
-                          >
-                            {lbl}
-                          </div>
-                        ))}
-                      </div>
-                      <div className="grid grid-cols-7 gap-y-1">
-                        {monthlyData.cells.map((cell) => {
-                          const isMarked = monthlyData.marked.has(cell.dateStr);
-                          return (
-                            <div
-                              key={cell.dateStr}
-                              className="h-5 flex items-center justify-center"
-                            >
-                              <span
-                                className="num w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-semibold"
-                                style={{
-                                  backgroundColor: isMarked ? accent : 'transparent',
-                                  color: isMarked
-                                    ? '#FFFFFF'
-                                    : cell.inCurrentMonth
-                                      ? textMain
-                                      : isDark
-                                        ? '#4B5563'
-                                        : '#D1D5DB',
-                                }}
-                              >
-                                {cell.day}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div
-                      className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 px-3 border self-center"
-                      style={{ backgroundColor: surface, borderColor: border }}
-                    >
-                      <AnimalIcon animal={monthlyData.eq.animal} className="w-4 h-4" />
-                      <span className="num text-[11px] font-semibold">
-                        {monthlyData.eq.label} × {monthlyData.eq.count.toFixed(1)}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {weightData && (
-                  <div className="flex-1 flex flex-col justify-center gap-3 my-3">
-                    <div
-                      className="rounded-xl p-3 border grid grid-cols-2 gap-2"
-                      style={{ backgroundColor: surface, borderColor: border }}
-                    >
-                      <div>
-                        <div className="text-[10px]" style={{ color: textSub }}>
-                          期間内の変化
-                        </div>
-                        <div
-                          className="num text-[24px] font-bold leading-tight mt-0.5"
-                          style={{ color: accent }}
+                    {monthlyData.totalVolumeKg > 0 && (
+                      <div
+                        className="px-3.5 py-1.5 flex items-center justify-between text-[10px]"
+                        style={{ borderTop: `1px solid ${hairline}`, color: textSub }}
+                      >
+                        <span>動物換算</span>
+                        <span
+                          className="num font-semibold flex items-center gap-1"
+                          style={{ color: textMain }}
                         >
-                          {weightData.records.length > 0
-                            ? `${weightData.delta > 0 ? '+' : ''}${weightData.delta.toFixed(1)}`
-                            : '—'}
-                          <span className="text-[11px] font-medium ml-0.5" style={{ color: textSub }}>
-                            kg
-                          </span>
-                        </div>
+                          <AnimalIcon animal={monthlyData.eq.animal} className="w-3.5 h-3.5" />
+                          {monthlyData.eq.label} × {monthlyData.eq.count.toFixed(1)}
+                        </span>
                       </div>
-                      <div className="text-right">
-                        <div className="text-[10px]" style={{ color: textSub }}>
-                          開始 → 現在
-                        </div>
-                        <div className="num text-[13px] font-bold mt-2">
-                          {weightData.records.length > 0
-                            ? `${weightData.first.toFixed(1)} → ${weightData.last.toFixed(1)} kg`
-                            : '—'}
-                        </div>
-                      </div>
-                    </div>
+                    )}
+                  </div>
 
-                    <div
-                      className="rounded-xl p-2 border flex-1 min-h-[120px] flex items-center"
-                      style={{ backgroundColor: surface, borderColor: border }}
-                    >
-                      {renderWeightSvg()}
+                  <div
+                    className="rounded-xl p-3"
+                    style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
+                  >
+                    <div className="grid grid-cols-7 mb-1.5">
+                      {WEEK_LABELS.map((lbl) => (
+                        <div
+                          key={lbl}
+                          className="text-center text-[9px] font-medium"
+                          style={{ color: textSub }}
+                        >
+                          {lbl}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-7 gap-y-1">
+                      {monthlyData.cells.map((cell) => {
+                        const isMarked = monthlyData.marked.has(cell.dateStr);
+                        return (
+                          <div
+                            key={cell.dateStr}
+                            className="h-6 flex items-center justify-center"
+                          >
+                            <span
+                              className="num w-5 h-5 rounded-full flex items-center justify-center text-[9.5px] font-semibold"
+                              style={{
+                                backgroundColor: isMarked ? accent : 'transparent',
+                                color: isMarked
+                                  ? '#FFFFFF'
+                                  : cell.inCurrentMonth
+                                    ? textMain
+                                    : isDark
+                                      ? '#475569'
+                                      : '#CBD5E1',
+                              }}
+                            >
+                              {cell.day}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                )}
+                </>
+              )}
 
-                {/* Card Footer */}
-                <div
-                  className="pt-2 border-t flex items-center justify-between text-[9px]"
-                  style={{ borderColor: border, color: textSub }}
-                >
-                  <span>#TrainingMEMO</span>
-                  <span className="num">Offline Workout Log</span>
-                </div>
+              {/* WEIGHT AUTO-HEIGHT CARD */}
+              {weightData && (
+                <>
+                  <div
+                    className="rounded-xl overflow-hidden grid grid-cols-2"
+                    style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
+                  >
+                    <div className="px-3.5 py-3" style={{ borderRight: `1px solid ${hairline}` }}>
+                      <div
+                        className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                        style={{ color: textSub }}
+                      >
+                        CHANGE
+                      </div>
+                      <div
+                        className="num text-[22px] font-bold tracking-tight leading-tight mt-0.5"
+                        style={{ color: accent }}
+                      >
+                        {weightData.records.length > 0
+                          ? `${weightData.delta > 0 ? '+' : ''}${weightData.delta.toFixed(1)}`
+                          : '—'}
+                        <span className="text-[11px] font-medium ml-1" style={{ color: textSub }}>
+                          kg
+                        </span>
+                      </div>
+                    </div>
+                    <div className="px-3.5 py-3 text-right">
+                      <div
+                        className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                        style={{ color: textSub }}
+                      >
+                        START → CURRENT
+                      </div>
+                      <div className="num text-[13px] font-bold tracking-tight mt-2">
+                        {weightData.records.length > 0
+                          ? `${weightData.first.toFixed(1)} → ${weightData.last.toFixed(1)} kg`
+                          : '—'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className="rounded-xl p-2"
+                    style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
+                  >
+                    {renderWeightSvg()}
+                  </div>
+                </>
+              )}
+
+              {/* Swiss Editorial Footer */}
+              <div
+                className="pt-2.5 flex items-center justify-between text-[9px] font-medium tracking-[0.06em]"
+                style={{ borderTop: `1px solid ${hairline}`, color: textSub }}
+              >
+                <span>#TrainingMEMO</span>
+                <span className="num">OFFLINE WORKOUT LOG</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Modal Footer Action */}
+        {/* Footer Action */}
         <div
-          className="px-4 py-3 border-t border-[#E5E7EB] bg-white shrink-0 space-y-2"
+          className="px-4 py-3 border-t border-[rgba(15,23,42,0.07)] bg-white shrink-0 space-y-1.5"
           style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
         >
           {feedback && (
@@ -622,7 +669,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             type="button"
             disabled={generating}
             onClick={handleExportPng}
-            className="w-full h-12 bg-[#111827] text-white rounded-xl font-semibold text-[14px] flex items-center justify-center gap-2 active:bg-[#374151] disabled:opacity-60"
+            className="w-full h-11 bg-[#111827] text-white rounded-xl font-semibold text-[14px] tracking-tight flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] disabled:opacity-60 transition-all"
           >
             {generating ? (
               <>
@@ -632,9 +679,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             ) : (
               <>
                 {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
-                  <Share2 className="w-4 h-4" />
+                  <Share2 className="w-4 h-4" strokeWidth={1.75} />
                 ) : (
-                  <Download className="w-4 h-4" />
+                  <Download className="w-4 h-4" strokeWidth={1.75} />
                 )}
                 画像を保存・シェア
               </>

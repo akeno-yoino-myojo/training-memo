@@ -109,36 +109,36 @@ export default function App() {
 
   if (!ready) {
     return (
-      <div className="min-h-[100dvh] bg-white flex flex-col items-center justify-center gap-3">
+      <div className="min-h-[100dvh] bg-[#F5F6F8] flex flex-col items-center justify-center gap-3">
         <GorillaIcon className="w-16 h-16" showBg />
-        <p className="text-[13px] font-semibold text-[#6B7280]">読み込み中...</p>
+        <p className="text-[12px] font-medium text-[#64748B]">読み込み中...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#FFFFFF] flex justify-center">
-      <div className="w-full max-w-[430px] min-h-[100dvh] flex flex-col bg-white relative">
+    <div className="min-h-[100dvh] bg-[#F5F6F8] flex justify-center">
+      <div className="w-full max-w-[430px] min-h-[100dvh] flex flex-col bg-[#F5F6F8] relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#E5E7EB] safe-top">
-          <div className="h-14 px-4 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-[#F5F6F8]/90 backdrop-blur-md border-b border-[rgba(15,23,42,0.07)] safe-top">
+          <div className="h-12 px-3.5 flex items-center justify-between gap-2">
             {currentSubView ? (
               <button
                 type="button"
                 onClick={popSubView}
                 aria-label="戻る"
-                className="w-9 h-9 -ml-1.5 rounded-lg flex items-center justify-center text-[#111827] active:bg-[#F7F8FA] shrink-0"
+                className="w-8 h-8 -ml-1 rounded-lg flex items-center justify-center text-[#111827] active:bg-black/5 active:scale-[0.96] transition-all shrink-0"
               >
-                <ChevronLeft className="w-5 h-5" />
+                <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
               </button>
             ) : (
               <div className="flex items-center gap-2 shrink-0">
-                <GorillaIcon className="w-7 h-7" showBg={false} />
+                <GorillaIcon className="w-6 h-6" showBg={false} />
               </div>
             )}
 
             <h1
-              className={`text-[16px] font-bold tracking-tight text-[#111827] truncate flex-1 ${
+              className={`text-[15px] font-bold tracking-tight text-[#111827] truncate flex-1 ${
                 currentSubView ? 'text-center' : 'text-left'
               }`}
             >
@@ -150,18 +150,18 @@ export default function App() {
                 type="button"
                 onClick={() => pushSubView({ type: 'settings' })}
                 aria-label="設定"
-                className="w-9 h-9 -mr-1.5 rounded-lg flex items-center justify-center text-[#111827] active:bg-[#F7F8FA] shrink-0"
+                className="w-8 h-8 -mr-1 rounded-lg flex items-center justify-center text-[#111827] active:bg-black/5 active:scale-[0.96] transition-all shrink-0"
               >
-                <Settings className="w-5 h-5" />
+                <Settings className="w-[18px] h-[18px]" strokeWidth={1.75} />
               </button>
             ) : (
-              <div className="w-9 shrink-0" />
+              <div className="w-8 shrink-0" />
             )}
           </div>
         </header>
 
         {/* Main Content */}
-        <main className={`flex-1 px-4 pt-3.5 ${currentSubView ? 'pb-4' : 'pb-24'}`}>
+        <main className={`flex-1 px-3.5 pt-2.5 ${currentSubView ? 'pb-4' : 'pb-20'}`}>
           {!currentSubView && activeTab === 'home' && (
             <HomeScreen
               year={calYear}
@@ -270,22 +270,22 @@ export default function App() {
         {/* Bottom 2-Tab Navigation (Home / History) */}
         {!currentSubView && (
           <nav
-            className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white/95 backdrop-blur border-t border-[#E5E7EB] z-20"
+            className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white/92 backdrop-blur-md border-t border-[rgba(15,23,42,0.07)] z-20"
             style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
           >
-            <div className="grid grid-cols-2 h-14">
+            <div className="grid grid-cols-2 h-13">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab('home');
                   window.scrollTo({ top: 0, behavior: 'auto' });
                 }}
-                className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                  activeTab === 'home' ? 'text-[#111827]' : 'text-[#9CA3AF]'
+                className={`flex flex-col items-center justify-center gap-0.5 transition-colors active:scale-[0.97] ${
+                  activeTab === 'home' ? 'text-[#111827]' : 'text-[#94A3B8]'
                 }`}
               >
-                <Home className="w-5 h-5" strokeWidth={activeTab === 'home' ? 2.4 : 1.8} />
-                <span className="text-[11px] font-semibold">ホーム</span>
+                <Home className="w-[18px] h-[18px]" strokeWidth={activeTab === 'home' ? 2.1 : 1.75} />
+                <span className="text-[10px] font-semibold tracking-tight">ホーム</span>
               </button>
 
               <button
@@ -294,15 +294,15 @@ export default function App() {
                   setActiveTab('history');
                   window.scrollTo({ top: 0, behavior: 'auto' });
                 }}
-                className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                  activeTab === 'history' ? 'text-[#111827]' : 'text-[#9CA3AF]'
+                className={`flex flex-col items-center justify-center gap-0.5 transition-colors active:scale-[0.97] ${
+                  activeTab === 'history' ? 'text-[#111827]' : 'text-[#94A3B8]'
                 }`}
               >
                 <BarChart3
-                  className="w-5 h-5"
-                  strokeWidth={activeTab === 'history' ? 2.4 : 1.8}
+                  className="w-[18px] h-[18px]"
+                  strokeWidth={activeTab === 'history' ? 2.1 : 1.75}
                 />
-                <span className="text-[11px] font-semibold">履歴・分析</span>
+                <span className="text-[10px] font-semibold tracking-tight">履歴・分析</span>
               </button>
             </div>
           </nav>

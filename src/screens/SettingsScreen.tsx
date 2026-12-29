@@ -104,11 +104,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   };
 
   return (
-    <div className="space-y-4 pb-8">
-      {/* Status Banner */}
+    <div className="space-y-3 pb-8">
       {statusMessage && (
         <div className="bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] rounded-xl px-3.5 py-2.5 text-[12px] font-medium flex items-start gap-2">
-          <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#2563EB]" />
+          <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#2563EB]" strokeWidth={2} />
           <span>{statusMessage}</span>
         </div>
       )}
@@ -119,22 +118,24 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       )}
 
       {/* General Settings */}
-      <section className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3.5 space-y-3.5">
-        <h2 className="text-[12px] font-semibold text-[#6B7280]">基本設定</h2>
+      <section className="card-surface rounded-2xl p-3.5 space-y-3">
+        <h2 className="text-[11px] font-semibold text-[#64748B]">基本設定</h2>
 
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-[14px] font-semibold text-[#111827]">デフォルト単位</div>
-            <div className="text-[11px] text-[#6B7280]">新規種目入力時の重量単位</div>
+            <div className="text-[13px] font-semibold text-[#111827]">デフォルト単位</div>
+            <div className="text-[11px] text-[#64748B]">新規種目入力時の重量単位</div>
           </div>
-          <div className="flex bg-white border border-[#E5E7EB] rounded-lg p-0.5 shrink-0">
+          <div className="inline-flex bg-[#E8EBEF] rounded-lg p-0.5 shrink-0">
             {(['kg', 'lbs'] as WeightUnit[]).map((u) => (
               <button
                 key={u}
                 type="button"
                 onClick={() => handleUnitChange(u)}
-                className={`num px-3 py-1.5 rounded-md text-[12px] font-semibold transition-colors ${
-                  defaultUnit === u ? 'bg-[#111827] text-white' : 'text-[#6B7280]'
+                className={`num px-3 py-1 rounded-md text-[12px] font-semibold transition-all ${
+                  defaultUnit === u
+                    ? 'bg-white text-[#111827] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                    : 'text-[#64748B]'
                 }`}
               >
                 {u}
@@ -143,10 +144,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
         </div>
 
-        <div className="border-t border-[#E5E7EB] pt-3 flex items-center justify-between gap-3">
+        <div className="border-t border-[rgba(15,23,42,0.06)] pt-3 flex items-center justify-between gap-3">
           <div>
-            <div className="text-[14px] font-semibold text-[#111827]">標準タイマー秒数</div>
-            <div className="text-[11px] text-[#6B7280]">インターバル初期値</div>
+            <div className="text-[13px] font-semibold text-[#111827]">標準タイマー秒数</div>
+            <div className="text-[11px] text-[#64748B]">インターバル初期値</div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <input
@@ -156,13 +157,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               max="999"
               value={timerInput}
               onChange={(e) => setTimerInput(e.target.value)}
-              className="num w-20 h-9 bg-white border border-[#E5E7EB] rounded-lg px-2 text-base font-semibold text-right text-[#111827] focus:outline-none focus:border-[#2563EB]"
+              className="num w-18 h-9 bg-[#F5F6F8] rounded-lg px-2 text-base font-semibold text-right text-[#111827] focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#2563EB]"
             />
-            <span className="text-[12px] text-[#6B7280]">秒</span>
+            <span className="text-[11px] text-[#64748B]">秒</span>
             <button
               type="button"
               onClick={handleTimerSave}
-              className="h-9 px-3 bg-[#111827] text-white rounded-lg text-[12px] font-semibold"
+              className="h-9 px-3 bg-[#111827] text-white rounded-lg text-[12px] font-semibold active:scale-[0.96]"
             >
               保存
             </button>
@@ -170,17 +171,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
       </section>
 
-      {/* Data Backup (Google Drive) */}
-      <section className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3.5 space-y-3">
-        <div className="flex items-center gap-2">
-          <HardDrive className="w-4 h-4 text-[#111827]" />
-          <h2 className="text-[13px] font-bold text-[#111827]">
+      {/* Data Backup */}
+      <section className="card-surface rounded-2xl p-3.5 space-y-2.5">
+        <div className="flex items-center gap-1.5">
+          <HardDrive className="w-4 h-4 text-[#111827]" strokeWidth={1.75} />
+          <h2 className="text-[13px] font-bold tracking-tight text-[#111827]">
             データバックアップ（Google Drive対応）
           </h2>
         </div>
 
-        <div className="bg-white border border-[#E5E7EB] rounded-lg px-3 py-2.5 flex items-center justify-between text-[12px]">
-          <span className="text-[#6B7280]">現在の保存データ</span>
+        <div className="bg-[#F5F6F8] rounded-xl px-3 py-2 flex items-center justify-between text-[12px]">
+          <span className="text-[#64748B]">現在の保存データ</span>
           <span className="num font-semibold text-[#111827]">
             記録 {workoutCount}件 / 体重 {bodyWeightCount}件
           </span>
@@ -190,18 +191,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           <button
             type="button"
             onClick={handleExport}
-            className="w-full h-11 bg-[#111827] text-white rounded-xl text-[13px] font-semibold flex items-center justify-center gap-2 active:bg-[#374151]"
+            className="w-full h-10 bg-[#111827] text-white rounded-xl text-[13px] font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-4 h-4" strokeWidth={1.75} />
             JSONエクスポート（書き出し）
           </button>
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="w-full h-11 bg-white border border-[#E5E7EB] text-[#111827] rounded-xl text-[13px] font-semibold flex items-center justify-center gap-2 active:bg-[#F3F4F6]"
+            className="w-full h-10 bg-[#F5F6F8] text-[#111827] rounded-xl text-[13px] font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
           >
-            <Upload className="w-4 h-4" />
+            <Upload className="w-4 h-4" strokeWidth={1.75} />
             JSONインポート（復元）
           </button>
           <input
@@ -213,7 +214,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           />
         </div>
 
-        <div className="bg-white border border-[#E5E7EB] rounded-lg p-3 text-[11px] text-[#6B7280] leading-relaxed">
+        <div className="bg-[#F5F6F8] rounded-xl p-3 text-[11px] text-[#64748B] leading-relaxed">
           <div className="font-semibold text-[#111827] mb-1">
             iPhoneでのGoogle Drive保存・復元手順
           </div>
@@ -227,22 +228,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       </section>
 
       {/* Preset Reset */}
-      <section className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3.5 space-y-2.5">
-        <h2 className="text-[12px] font-semibold text-[#6B7280]">種目プリセット</h2>
-        <p className="text-[11px] text-[#6B7280] leading-relaxed">
+      <section className="card-surface rounded-2xl p-3.5 space-y-2.5">
+        <h2 className="text-[11px] font-semibold text-[#64748B]">種目プリセット</h2>
+        <p className="text-[11px] text-[#64748B] leading-relaxed">
           削除・非表示にした初期部位や初期種目を元に戻します。過去のトレーニング履歴データは保護されます。
         </p>
         <button
           type="button"
           onClick={handleResetPresets}
-          className="w-full h-10 bg-white border border-[#E5E7EB] rounded-lg text-[13px] font-semibold text-[#111827] flex items-center justify-center gap-1.5 active:bg-[#F3F4F6]"
+          className="w-full h-10 bg-[#F5F6F8] rounded-xl text-[12px] font-semibold text-[#111827] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
         >
-          <RotateCcw className="w-4 h-4" />
+          <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
           初期種目プリセットを復元する
         </button>
       </section>
 
-      <div className="text-center text-[11px] text-[#9CA3AF] pt-1">
+      <div className="text-center text-[10px] font-medium text-[#94A3B8] pt-1">
         Training MEMO · 完全オフライン保存（IndexedDB）
       </div>
     </div>

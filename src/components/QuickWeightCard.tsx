@@ -32,32 +32,32 @@ export const QuickWeightCard: React.FC<QuickWeightCardProps> = ({ records }) => 
   };
 
   return (
-    <section className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3.5">
+    <section className="card-surface rounded-2xl p-3.5">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-1.5">
-          <Scale className="w-4 h-4 text-[#111827]" />
-          <h2 className="text-[12px] font-semibold text-[#6B7280]">今日の体重</h2>
+          <Scale className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.75} />
+          <h2 className="text-[11px] font-semibold text-[#64748B]">今日の体重</h2>
         </div>
         {latest ? (
           <div className="flex items-center gap-2 text-[11px]">
             <span className="num font-semibold text-[#111827]">
-              最新 {latest.weightKg.toFixed(1)} kg
-              <span className="text-[#6B7280] font-normal ml-1">
-                ({formatShortDate(latest.date)})
+              {latest.weightKg.toFixed(1)} kg
+              <span className="text-[#94A3B8] font-normal ml-1">
+                {formatShortDate(latest.date)}
               </span>
             </span>
             {delta !== null && (
               <span
                 className={`num font-semibold ${
-                  delta < 0 ? 'text-[#2563EB]' : delta > 0 ? 'text-[#111827]' : 'text-[#6B7280]'
+                  delta < 0 ? 'text-[#2563EB]' : delta > 0 ? 'text-[#111827]' : 'text-[#64748B]'
                 }`}
               >
-                {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)} kg
+                {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)}
               </span>
             )}
           </div>
         ) : (
-          <span className="text-[11px] text-[#9CA3AF]">未記録</span>
+          <span className="text-[11px] text-[#94A3B8]">未記録</span>
         )}
       </div>
 
@@ -72,23 +72,23 @@ export const QuickWeightCard: React.FC<QuickWeightCardProps> = ({ records }) => 
             placeholder={latest ? String(latest.weightKg.toFixed(1)) : '65.0'}
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            className="num w-full h-10 bg-white border border-[#E5E7EB] rounded-lg pl-3 pr-9 text-base font-semibold text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2563EB]"
+            className="num w-full h-9 bg-[#F5F6F8] border border-[rgba(15,23,42,0.07)] rounded-lg pl-3 pr-8 text-base font-semibold tracking-tight text-[#111827] placeholder:text-[#94A3B8] focus:outline-none focus:bg-white focus:border-[#2563EB] transition-colors"
           />
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-[#6B7280]">
+          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-[#64748B]">
             kg
           </span>
         </div>
         <button
           type="submit"
-          className={`h-10 px-4 rounded-lg text-[13px] font-semibold flex items-center justify-center gap-1 transition-colors shrink-0 ${
+          className={`h-9 px-3.5 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1 transition-all active:scale-[0.97] shrink-0 ${
             savedToast
               ? 'bg-[#2563EB] text-white'
-              : 'bg-[#111827] text-white active:bg-[#374151]'
+              : 'bg-[#111827] text-white active:bg-[#1F2937]'
           }`}
         >
           {savedToast ? (
             <>
-              <Check className="w-4 h-4" />
+              <Check className="w-3.5 h-3.5" strokeWidth={2} />
               保存
             </>
           ) : (
