@@ -7,12 +7,14 @@ import type {
   ShareTheme,
   WorkoutEntry,
 } from '../types/models';
+import { AnimalIcon } from './AnimalIcon';
 import {
   calcEntryMax1RM,
   calcEntryVolumeKg,
   formatSetWeight,
   formatVolume,
   formatWeight,
+  getAnimalEquivalency,
 } from '../utils/calculations';
 import {
   buildMonthGrid,
@@ -89,6 +91,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       entries: list,
       totalVolumeKg,
       totalSets,
+      eq: getAnimalEquivalency(totalVolumeKg),
     };
   }, [shareState, entries]);
 
@@ -111,6 +114,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       days: marked.size,
       totalSets,
       totalVolumeKg,
+      eq: getAnimalEquivalency(totalVolumeKg),
     };
   }, [shareState, entries]);
 
@@ -459,48 +463,65 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   {/* DAILY AUTO-HEIGHT CARD */}
                   {dailyData && (
                     <>
-                      {/* 3-Column Metrics Strip */}
+                      {/* 4-Column Metrics Strip (VOLUME | SETS | EXERCISES | Animal) */}
                       <div
-                        className="rounded-xl overflow-hidden grid grid-cols-3"
+                        className="rounded-xl overflow-hidden grid grid-cols-[1.15fr_0.68fr_0.82fr_1.15fr]"
                         style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
                       >
                         <div
-                          className="px-3 py-2.5"
+                          className="px-2.5 py-2.5 min-w-0"
                           style={{ borderRight: `1px solid ${hairline}` }}
                         >
                           <div
-                            className="text-[9.5px] font-semibold tracking-[0.08em] uppercase"
+                            className="text-[9px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap"
                             style={{ color: textSub }}
                           >
                             VOLUME
                           </div>
-                          <div className="num text-[17px] font-bold tracking-tight leading-tight mt-1 whitespace-nowrap">
+                          <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1 whitespace-nowrap">
                             {formatVolume(dailyData.totalVolumeKg)}
                           </div>
                         </div>
                         <div
-                          className="px-3 py-2.5 text-center"
+                          className="px-2 py-2.5 text-center min-w-0"
                           style={{ borderRight: `1px solid ${hairline}` }}
                         >
                           <div
-                            className="text-[9.5px] font-semibold tracking-[0.08em] uppercase"
+                            className="text-[9px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap"
                             style={{ color: textSub }}
                           >
                             SETS
                           </div>
-                          <div className="num text-[17px] font-bold tracking-tight leading-tight mt-1">
+                          <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
                             {dailyData.totalSets}
                           </div>
                         </div>
-                        <div className="px-3 py-2.5 text-right">
+                        <div
+                          className="px-2 py-2.5 text-center min-w-0"
+                          style={{ borderRight: `1px solid ${hairline}` }}
+                        >
                           <div
-                            className="text-[9.5px] font-semibold tracking-[0.08em] uppercase"
+                            className="text-[9px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap"
                             style={{ color: textSub }}
                           >
                             EXERCISES
                           </div>
-                          <div className="num text-[17px] font-bold tracking-tight leading-tight mt-1">
+                          <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
                             {dailyData.entries.length}
+                          </div>
+                        </div>
+                        <div className="px-2.5 py-2.5 text-right min-w-0">
+                          <div
+                            className="text-[9px] font-semibold tracking-[0.04em] whitespace-nowrap truncate"
+                            style={{ color: textSub }}
+                          >
+                            {dailyData.eq.label === 'シロナガスクジラ'
+                              ? 'クジラ'
+                              : dailyData.eq.label}
+                          </div>
+                          <div className="num text-[14px] font-bold tracking-tight leading-tight mt-1 flex items-center justify-end gap-1 whitespace-nowrap">
+                            <AnimalIcon animal={dailyData.eq.animal} className="w-4 h-4 shrink-0" />
+                            <span>×{dailyData.eq.count.toFixed(1)}</span>
                           </div>
                         </div>
                       </div>
@@ -580,38 +601,55 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   {monthlyData && (
                     <>
                       <div
-                        className="rounded-xl overflow-hidden grid grid-cols-2"
+                        className="rounded-xl overflow-hidden grid grid-cols-3"
                         style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
                       >
                         <div
-                          className="px-3.5 py-3"
+                          className="px-3 py-2.5 min-w-0"
                           style={{ borderRight: `1px solid ${hairline}` }}
                         >
                           <div
-                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            className="text-[9px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap"
                             style={{ color: textSub }}
                           >
-                            WORKOUT DAYS
+                            DAYS
                           </div>
-                          <div className="num text-[22px] font-bold tracking-tight leading-tight mt-0.5">
+                          <div className="num text-[18px] font-bold tracking-tight leading-tight mt-1 whitespace-nowrap">
                             {monthlyData.days}
                             <span
-                              className="text-[11px] font-medium ml-1"
+                              className="text-[10px] font-medium ml-0.5"
                               style={{ color: textSub }}
                             >
                               日
                             </span>
                           </div>
                         </div>
-                        <div className="px-3.5 py-3 text-right">
+                        <div
+                          className="px-3 py-2.5 text-center min-w-0"
+                          style={{ borderRight: `1px solid ${hairline}` }}
+                        >
                           <div
-                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            className="text-[9px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap"
                             style={{ color: textSub }}
                           >
-                            TOTAL VOLUME
+                            VOLUME
                           </div>
-                          <div className="num text-[18px] font-bold tracking-tight leading-tight mt-1.5 whitespace-nowrap">
+                          <div className="num text-[16px] font-bold tracking-tight leading-tight mt-1.5 whitespace-nowrap">
                             {formatVolume(monthlyData.totalVolumeKg)}
+                          </div>
+                        </div>
+                        <div className="px-3 py-2.5 text-right min-w-0">
+                          <div
+                            className="text-[9px] font-semibold tracking-[0.04em] whitespace-nowrap truncate"
+                            style={{ color: textSub }}
+                          >
+                            {monthlyData.eq.label === 'シロナガスクジラ'
+                              ? 'クジラ'
+                              : monthlyData.eq.label}
+                          </div>
+                          <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1.5 flex items-center justify-end gap-1 whitespace-nowrap">
+                            <AnimalIcon animal={monthlyData.eq.animal} className="w-4 h-4 shrink-0" />
+                            <span>×{monthlyData.eq.count.toFixed(1)}</span>
                           </div>
                         </div>
                       </div>
