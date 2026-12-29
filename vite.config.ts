@@ -15,10 +15,11 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: [
-        'icon.svg',
         'apple-touch-icon.png',
         'pwa-192x192.png',
         'pwa-512x512.png',
+        'gorilla-logo.png',
+        'gorilla-logo-inverted.png',
       ],
       manifest: {
         name: 'Training MEMO',
