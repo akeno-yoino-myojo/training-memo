@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
-import { Download, Loader2, Moon, Share2, Sun, X } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Moon, Share2, Sun, X } from 'lucide-react';
 import type {
   BodyWeightRecord,
   ShareState,
@@ -8,14 +8,12 @@ import type {
   WorkoutEntry,
 } from '../types/models';
 import { GorillaIcon } from './GorillaIcon';
-import { AnimalIcon } from './AnimalIcon';
 import {
   calcEntryMax1RM,
   calcEntryVolumeKg,
   formatSetWeight,
   formatVolume,
   formatWeight,
-  getAnimalEquivalency,
 } from '../utils/calculations';
 import {
   buildMonthGrid,
@@ -45,8 +43,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [theme, setTheme] = useState<ShareTheme>('light');
-  const [generating, setGenerating] = useState(false);
+  const [generatingAction, setGeneratingAction] = useState<'share' | 'save' | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [savedPreviewUrl, setSavedPreviewUrl] = useState<string | null>(null);
 
   const isDark = theme === 'dark';
 
@@ -62,7 +61,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       entries: list,
       totalVolumeKg,
       totalSets,
-      eq: getAnimalEquivalency(totalVolumeKg),
     };
   }, [shareState, entries]);
 
@@ -85,7 +83,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       days: marked.size,
       totalSets,
       totalVolumeKg,
-      eq: getAnimalEquivalency(totalVolumeKg),
     };
   }, [shareState, entries]);
 
@@ -110,20 +107,33 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     };
   }, [shareState, bodyWeights]);
 
-  const handleExportPng = async () => {
-    if (!cardRef.current || generating) return;
-    setGenerating(true);
+  const renderCardPng = async (): Promise<string> => {
+    if (!cardRef.current) throw new Error('cardRef missing');
+    const options = {
+      pixelRatio: 3,
+      cacheBust: true,
+      backgroundColor: isDark ? '#0F1115' : '#FFFFFF',
+    };
+    // Double render on iOS Safari to guarantee webfont/image rasterization
+    await toPng(cardRef.current, options);
+    return toPng(cardRef.current, options);
+  };
+
+  const triggerDownload = (dataUrl: string, fileName: string) => {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  const handleShare = async () => {
+    if (generatingAction) return;
+    setGeneratingAction('share');
     setFeedback(null);
     try {
-      const options = {
-        pixelRatio: 3,
-        cacheBust: true,
-        backgroundColor: isDark ? '#0F1115' : '#FFFFFF',
-      };
-      // Double render on iOS Safari to guarantee webfont/image rasterization
-      await toPng(cardRef.current, options);
-      const dataUrl = await toPng(cardRef.current, options);
-
+      const dataUrl = await renderCardPng();
       const res = await fetch(dataUrl);
       const blob = await res.blob();
       const fileName = `training-memo-${shareState.mode}-${Date.now()}.png`;
@@ -149,17 +159,30 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         }
       }
 
-      const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setFeedback('画像を保存しました');
+      // Fallback when Web Share API is unavailable
+      triggerDownload(dataUrl, fileName);
+      setSavedPreviewUrl(dataUrl);
+      setFeedback('画像を保存用に表示しました');
     } catch {
       setFeedback('画像の生成に失敗しました');
     } finally {
-      setGenerating(false);
+      setGeneratingAction(null);
+    }
+  };
+
+  const handleSave = async () => {
+    if (generatingAction) return;
+    setGeneratingAction('save');
+    setFeedback(null);
+    try {
+      const dataUrl = await renderCardPng();
+      const fileName = `training-memo-${shareState.mode}-${Date.now()}.png`;
+      triggerDownload(dataUrl, fileName);
+      setSavedPreviewUrl(dataUrl);
+    } catch {
+      setFeedback('画像の生成に失敗しました');
+    } finally {
+      setGeneratingAction(null);
     }
   };
 
@@ -270,11 +293,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         <div className="px-4 py-3 bg-white border-b border-[rgba(15,23,42,0.07)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <h2 className="text-[14px] font-bold tracking-tight text-[#111827]">
-              シェア画像プレビュー
+              {savedPreviewUrl ? '画像を保存' : 'シェア画像プレビュー'}
             </h2>
-            <span className="num text-[10px] font-medium text-[#64748B] bg-[#F5F6F8] rounded px-1.5 py-0.5">
-              自動サイズ
-            </span>
+            {!savedPreviewUrl && (
+              <span className="num text-[10px] font-medium text-[#64748B] bg-[#F5F6F8] rounded px-1.5 py-0.5">
+                自動サイズ
+              </span>
+            )}
           </div>
 
           <button
@@ -287,407 +312,440 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           </button>
         </div>
 
-        {/* Theme Switcher */}
-        <div className="px-4 py-2 bg-white/80 border-b border-[rgba(15,23,42,0.06)] flex items-center justify-between shrink-0">
-          <span className="text-[11px] font-medium text-[#64748B]">カードテーマ</span>
-          <div className="inline-flex bg-[#E8EBEF] rounded-lg p-0.5">
-            <button
-              type="button"
-              onClick={() => setTheme('light')}
-              className={`px-3 h-7 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-all ${
-                theme === 'light'
-                  ? 'bg-white text-[#111827] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-                  : 'text-[#64748B]'
-              }`}
-            >
-              <Sun className="w-3.5 h-3.5" strokeWidth={1.75} />
-              ライト
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme('dark')}
-              className={`px-3 h-7 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-all ${
-                theme === 'dark'
-                  ? 'bg-[#111827] text-white shadow-[0_1px_2px_rgba(15,23,42,0.16)]'
-                  : 'text-[#64748B]'
-              }`}
-            >
-              <Moon className="w-3.5 h-3.5" strokeWidth={1.75} />
-              ダーク
-            </button>
-          </div>
-        </div>
-
-        {/* Preview Stage (scrollable for long 10+ set workouts) */}
-        <div className="flex-1 overflow-y-auto px-3 py-5 flex flex-col items-center justify-start">
-          <div
-            className="rounded-xl overflow-hidden shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
-            style={{ width: `${EXPORT_WIDTH}px`, maxWidth: '100%' }}
-          >
-            {/* Actual Auto-Height Export DOM (no CSS transform on cardRef itself) */}
-            <div
-              ref={cardRef}
-              style={{
-                width: `${EXPORT_WIDTH}px`,
-                backgroundColor: bg,
-                color: textMain,
-              }}
-              className="p-5 flex flex-col gap-4 font-sans"
-            >
-              {/* Swiss Editorial Top Header */}
-              <div
-                className="flex items-center justify-between gap-2 pb-3"
-                style={{ borderBottom: `1px solid ${hairline}` }}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <GorillaIcon className="w-7 h-7 shrink-0" inverted={isDark} showBg={false} />
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-bold tracking-tight leading-none">
-                      Training MEMO
-                    </div>
-                    <div
-                      className="text-[9px] font-medium tracking-[0.08em] mt-1 uppercase"
-                      style={{ color: textSub }}
-                    >
-                      {dailyData && 'WORKOUT LOG'}
-                      {monthlyData && 'MONTHLY REPORT'}
-                      {weightData && `BODY WEIGHT · ${weightData.periodLabel}`}
-                    </div>
-                  </div>
-                </div>
-                <div
-                  className="num text-[11px] font-semibold tracking-tight shrink-0"
-                  style={{ color: textSub }}
-                >
-                  {dailyData && formatShareDate(dailyData.date)}
-                  {monthlyData && monthlyData.title}
-                  {weightData && weightData.records.length > 0 && formatShortDate(weightData.records[weightData.records.length - 1].date)}
-                </div>
-              </div>
-
-              {/* DAILY AUTO-HEIGHT CARD */}
-              {dailyData && (
-                <>
-                  {/* 3-Column Metrics Strip */}
-                  <div
-                    className="rounded-xl overflow-hidden"
-                    style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
-                  >
-                    <div className="grid grid-cols-3">
-                      <div className="px-3 py-2.5" style={{ borderRight: `1px solid ${hairline}` }}>
-                        <div
-                          className="text-[9px] font-semibold tracking-[0.08em] uppercase"
-                          style={{ color: textSub }}
-                        >
-                          VOLUME
-                        </div>
-                        <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
-                          {formatVolume(dailyData.totalVolumeKg)}
-                        </div>
-                      </div>
-                      <div
-                        className="px-3 py-2.5 text-center"
-                        style={{ borderRight: `1px solid ${hairline}` }}
-                      >
-                        <div
-                          className="text-[9px] font-semibold tracking-[0.08em] uppercase"
-                          style={{ color: textSub }}
-                        >
-                          SETS
-                        </div>
-                        <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
-                          {dailyData.totalSets}
-                        </div>
-                      </div>
-                      <div className="px-3 py-2.5 text-right">
-                        <div
-                          className="text-[9px] font-semibold tracking-[0.08em] uppercase"
-                          style={{ color: textSub }}
-                        >
-                          EXERCISES
-                        </div>
-                        <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
-                          {dailyData.entries.length}
-                        </div>
-                      </div>
-                    </div>
-
-                    {dailyData.totalVolumeKg > 0 && (
-                      <div
-                        className="px-3 py-1.5 flex items-center justify-between text-[10px]"
-                        style={{ borderTop: `1px solid ${hairline}`, color: textSub }}
-                      >
-                        <span>動物換算</span>
-                        <span
-                          className="num font-semibold flex items-center gap-1"
-                          style={{ color: textMain }}
-                        >
-                          <AnimalIcon animal={dailyData.eq.animal} className="w-3.5 h-3.5" />
-                          {dailyData.eq.label} × {dailyData.eq.count.toFixed(1)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Full Exercises & Sets List (no truncation!) */}
-                  <div className="flex flex-col">
-                    {dailyData.entries.map((entry, entryIdx) => {
-                      const est = calcEntryMax1RM(entry);
-                      return (
-                        <div
-                          key={entry.id}
-                          className="py-2.5"
-                          style={{
-                            borderTop: entryIdx === 0 ? 'none' : `1px solid ${hairline}`,
-                            paddingTop: entryIdx === 0 ? '0px' : undefined,
-                            paddingBottom:
-                              entryIdx === dailyData.entries.length - 1 ? '0px' : undefined,
-                          }}
-                        >
-                          <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                            <div className="min-w-0 flex items-center gap-1.5">
-                              <span
-                                className="text-[9px] font-semibold px-1.5 py-0.5 rounded shrink-0"
-                                style={{ backgroundColor: chipBg, color: textSub }}
-                              >
-                                {entry.bodyPartName}
-                              </span>
-                              <span className="text-[12.5px] font-bold tracking-tight truncate">
-                                {entry.exerciseName}
-                              </span>
-                            </div>
-                            {est.value > 0 && (
-                              <span
-                                className="num text-[10px] font-semibold shrink-0"
-                                style={{ color: accent }}
-                              >
-                                1RM {formatWeight(est.value)}
-                                {est.unit}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {entry.sets.map((s) => (
-                              <span
-                                key={s.id}
-                                className="num inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-semibold"
-                                style={{ backgroundColor: chipBg, color: textMain }}
-                              >
-                                <span
-                                  className="text-[9px] font-medium"
-                                  style={{ color: textSub }}
-                                >
-                                  #{s.setNumber}
-                                </span>
-                                {formatSetWeight(s, entry.unit)} × {s.reps}
-                                {s.assisted && (
-                                  <span
-                                    className="text-[8.5px] font-medium"
-                                    style={{ color: textSub }}
-                                  >
-                                    補
-                                  </span>
-                                )}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-
-              {/* MONTHLY AUTO-HEIGHT CARD */}
-              {monthlyData && (
-                <>
-                  <div
-                    className="rounded-xl overflow-hidden"
-                    style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
-                  >
-                    <div className="grid grid-cols-2">
-                      <div className="px-3.5 py-3" style={{ borderRight: `1px solid ${hairline}` }}>
-                        <div
-                          className="text-[9px] font-semibold tracking-[0.08em] uppercase"
-                          style={{ color: textSub }}
-                        >
-                          WORKOUT DAYS
-                        </div>
-                        <div className="num text-[22px] font-bold tracking-tight leading-tight mt-0.5">
-                          {monthlyData.days}
-                          <span className="text-[11px] font-medium ml-1" style={{ color: textSub }}>
-                            日
-                          </span>
-                        </div>
-                      </div>
-                      <div className="px-3.5 py-3 text-right">
-                        <div
-                          className="text-[9px] font-semibold tracking-[0.08em] uppercase"
-                          style={{ color: textSub }}
-                        >
-                          TOTAL VOLUME
-                        </div>
-                        <div className="num text-[18px] font-bold tracking-tight leading-tight mt-1.5">
-                          {formatVolume(monthlyData.totalVolumeKg)}
-                        </div>
-                      </div>
-                    </div>
-                    {monthlyData.totalVolumeKg > 0 && (
-                      <div
-                        className="px-3.5 py-1.5 flex items-center justify-between text-[10px]"
-                        style={{ borderTop: `1px solid ${hairline}`, color: textSub }}
-                      >
-                        <span>動物換算</span>
-                        <span
-                          className="num font-semibold flex items-center gap-1"
-                          style={{ color: textMain }}
-                        >
-                          <AnimalIcon animal={monthlyData.eq.animal} className="w-3.5 h-3.5" />
-                          {monthlyData.eq.label} × {monthlyData.eq.count.toFixed(1)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div
-                    className="rounded-xl p-3"
-                    style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
-                  >
-                    <div className="grid grid-cols-7 mb-1.5">
-                      {WEEK_LABELS.map((lbl) => (
-                        <div
-                          key={lbl}
-                          className="text-center text-[9px] font-medium"
-                          style={{ color: textSub }}
-                        >
-                          {lbl}
-                        </div>
-                      ))}
-                    </div>
-                    <div className="grid grid-cols-7 gap-y-1">
-                      {monthlyData.cells.map((cell) => {
-                        const isMarked = monthlyData.marked.has(cell.dateStr);
-                        return (
-                          <div
-                            key={cell.dateStr}
-                            className="h-6 flex items-center justify-center"
-                          >
-                            <span
-                              className="num w-5 h-5 rounded-full flex items-center justify-center text-[9.5px] font-semibold"
-                              style={{
-                                backgroundColor: isMarked ? accent : 'transparent',
-                                color: isMarked
-                                  ? '#FFFFFF'
-                                  : cell.inCurrentMonth
-                                    ? textMain
-                                    : isDark
-                                      ? '#475569'
-                                      : '#CBD5E1',
-                              }}
-                            >
-                              {cell.day}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* WEIGHT AUTO-HEIGHT CARD */}
-              {weightData && (
-                <>
-                  <div
-                    className="rounded-xl overflow-hidden grid grid-cols-2"
-                    style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
-                  >
-                    <div className="px-3.5 py-3" style={{ borderRight: `1px solid ${hairline}` }}>
-                      <div
-                        className="text-[9px] font-semibold tracking-[0.08em] uppercase"
-                        style={{ color: textSub }}
-                      >
-                        CHANGE
-                      </div>
-                      <div
-                        className="num text-[22px] font-bold tracking-tight leading-tight mt-0.5"
-                        style={{ color: accent }}
-                      >
-                        {weightData.records.length > 0
-                          ? `${weightData.delta > 0 ? '+' : ''}${weightData.delta.toFixed(1)}`
-                          : '—'}
-                        <span className="text-[11px] font-medium ml-1" style={{ color: textSub }}>
-                          kg
-                        </span>
-                      </div>
-                    </div>
-                    <div className="px-3.5 py-3 text-right">
-                      <div
-                        className="text-[9px] font-semibold tracking-[0.08em] uppercase"
-                        style={{ color: textSub }}
-                      >
-                        START → CURRENT
-                      </div>
-                      <div className="num text-[13px] font-bold tracking-tight mt-2">
-                        {weightData.records.length > 0
-                          ? `${weightData.first.toFixed(1)} → ${weightData.last.toFixed(1)} kg`
-                          : '—'}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div
-                    className="rounded-xl p-2"
-                    style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
-                  >
-                    {renderWeightSvg()}
-                  </div>
-                </>
-              )}
-
-              {/* Swiss Editorial Footer */}
-              <div
-                className="pt-2.5 flex items-center justify-between text-[9px] font-medium tracking-[0.06em]"
-                style={{ borderTop: `1px solid ${hairline}`, color: textSub }}
-              >
-                <span>#TrainingMEMO</span>
-                <span className="num">OFFLINE WORKOUT LOG</span>
+        {/* Rendered PNG Long-Press Save View (for iOS standalone PWA) */}
+        {savedPreviewUrl ? (
+          <>
+            <div className="px-4 py-2.5 bg-[#EFF6FF] border-b border-[#BFDBFE] text-[12px] font-medium text-[#1E3A8A] text-center shrink-0">
+              画像を長押しして「写真に保存」できます
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-5 flex flex-col items-center justify-start">
+              <div className="shrink-0 w-full max-w-[360px] rounded-xl overflow-hidden shadow-[0_12px_32px_rgba(15,23,42,0.16)]">
+                <img
+                  src={savedPreviewUrl}
+                  alt="Training MEMO シェア画像"
+                  className="w-full h-auto block"
+                />
               </div>
             </div>
-          </div>
-        </div>
+            <div
+              className="px-4 py-3 border-t border-[rgba(15,23,42,0.07)] bg-white shrink-0"
+              style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+            >
+              <button
+                type="button"
+                onClick={() => setSavedPreviewUrl(null)}
+                className="w-full h-11 bg-[#F5F6F8] text-[#111827] rounded-xl font-semibold text-[14px] tracking-tight flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+              >
+                <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+                プレビューに戻る
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Theme Switcher */}
+            <div className="px-4 py-2 bg-white/80 border-b border-[rgba(15,23,42,0.06)] flex items-center justify-between shrink-0">
+              <span className="text-[11px] font-medium text-[#64748B]">カードテーマ</span>
+              <div className="inline-flex bg-[#E8EBEF] rounded-lg p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  className={`px-3 h-7 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-all ${
+                    theme === 'light'
+                      ? 'bg-white text-[#111827] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                      : 'text-[#64748B]'
+                  }`}
+                >
+                  <Sun className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  ライト
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  className={`px-3 h-7 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-all ${
+                    theme === 'dark'
+                      ? 'bg-[#111827] text-white shadow-[0_1px_2px_rgba(15,23,42,0.16)]'
+                      : 'text-[#64748B]'
+                  }`}
+                >
+                  <Moon className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  ダーク
+                </button>
+              </div>
+            </div>
 
-        {/* Footer Action */}
-        <div
-          className="px-4 py-3 border-t border-[rgba(15,23,42,0.07)] bg-white shrink-0 space-y-1.5"
-          style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
-        >
-          {feedback && (
-            <div className="text-center text-[11px] font-medium text-[#2563EB]">{feedback}</div>
-          )}
-          <button
-            type="button"
-            disabled={generating}
-            onClick={handleExportPng}
-            className="w-full h-11 bg-[#111827] text-white rounded-xl font-semibold text-[14px] tracking-tight flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] disabled:opacity-60 transition-all"
-          >
-            {generating ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                画像を生成中...
-              </>
-            ) : (
-              <>
-                {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
-                  <Share2 className="w-4 h-4" strokeWidth={1.75} />
-                ) : (
-                  <Download className="w-4 h-4" strokeWidth={1.75} />
-                )}
-                画像を保存・シェア
-              </>
-            )}
-          </button>
-        </div>
+            {/* Preview Stage (min-h-0 + shrink-0 so long cards scroll all the way down on iOS) */}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-5 flex flex-col items-center justify-start">
+              <div
+                className="shrink-0 rounded-xl overflow-hidden shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
+                style={{ width: `${EXPORT_WIDTH}px`, maxWidth: '100%' }}
+              >
+                {/* Actual Auto-Height Export DOM (no CSS transform on cardRef itself) */}
+                <div
+                  ref={cardRef}
+                  style={{
+                    width: `${EXPORT_WIDTH}px`,
+                    backgroundColor: bg,
+                    color: textMain,
+                  }}
+                  className="p-5 flex flex-col gap-4 font-sans"
+                >
+                  {/* Swiss Editorial Top Header */}
+                  <div
+                    className="flex items-center justify-between gap-2 pb-3"
+                    style={{ borderBottom: `1px solid ${hairline}` }}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <GorillaIcon className="w-7 h-7 shrink-0" inverted={isDark} showBg={false} />
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-bold tracking-tight leading-none whitespace-nowrap">
+                          Training MEMO
+                        </div>
+                        <div
+                          className="text-[9px] font-medium tracking-[0.08em] mt-1 uppercase whitespace-nowrap"
+                          style={{ color: textSub }}
+                        >
+                          {dailyData && 'WORKOUT LOG'}
+                          {monthlyData && 'MONTHLY REPORT'}
+                          {weightData && `BODY WEIGHT · ${weightData.periodLabel}`}
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      className="num text-[11px] font-semibold tracking-tight whitespace-nowrap shrink-0"
+                      style={{ color: textSub }}
+                    >
+                      {dailyData && formatShareDate(dailyData.date)}
+                      {monthlyData && monthlyData.title}
+                      {weightData &&
+                        weightData.records.length > 0 &&
+                        formatShortDate(weightData.records[weightData.records.length - 1].date)}
+                    </div>
+                  </div>
+
+                  {/* DAILY AUTO-HEIGHT CARD */}
+                  {dailyData && (
+                    <>
+                      {/* 3-Column Metrics Strip */}
+                      <div
+                        className="rounded-xl overflow-hidden grid grid-cols-3"
+                        style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
+                      >
+                        <div
+                          className="px-3 py-2.5"
+                          style={{ borderRight: `1px solid ${hairline}` }}
+                        >
+                          <div
+                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            style={{ color: textSub }}
+                          >
+                            VOLUME
+                          </div>
+                          <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1 whitespace-nowrap">
+                            {formatVolume(dailyData.totalVolumeKg)}
+                          </div>
+                        </div>
+                        <div
+                          className="px-3 py-2.5 text-center"
+                          style={{ borderRight: `1px solid ${hairline}` }}
+                        >
+                          <div
+                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            style={{ color: textSub }}
+                          >
+                            SETS
+                          </div>
+                          <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
+                            {dailyData.totalSets}
+                          </div>
+                        </div>
+                        <div className="px-3 py-2.5 text-right">
+                          <div
+                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            style={{ color: textSub }}
+                          >
+                            EXERCISES
+                          </div>
+                          <div className="num text-[15px] font-bold tracking-tight leading-tight mt-1">
+                            {dailyData.entries.length}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Full Exercises & Sets List (uniform 3-col Swiss grid) */}
+                      <div className="flex flex-col">
+                        {dailyData.entries.map((entry, entryIdx) => {
+                          const est = calcEntryMax1RM(entry);
+                          return (
+                            <div
+                              key={entry.id}
+                              className="py-2.5"
+                              style={{
+                                borderTop: entryIdx === 0 ? 'none' : `1px solid ${hairline}`,
+                                paddingTop: entryIdx === 0 ? '0px' : undefined,
+                                paddingBottom:
+                                  entryIdx === dailyData.entries.length - 1 ? '0px' : undefined,
+                              }}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <div className="min-w-0 flex items-center gap-1.5">
+                                  <span
+                                    className="text-[9px] font-semibold px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap"
+                                    style={{ backgroundColor: chipBg, color: textSub }}
+                                  >
+                                    {entry.bodyPartName}
+                                  </span>
+                                  <span className="text-[12.5px] font-bold tracking-tight truncate">
+                                    {entry.exerciseName}
+                                  </span>
+                                </div>
+                                {est.value > 0 && (
+                                  <span
+                                    className="num text-[10px] font-semibold shrink-0 whitespace-nowrap"
+                                    style={{ color: accent }}
+                                  >
+                                    1RM {formatWeight(est.value)}
+                                    {est.unit}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-3 gap-1.5">
+                                {entry.sets.map((s) => (
+                                  <span
+                                    key={s.id}
+                                    className="num flex items-center justify-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-semibold whitespace-nowrap overflow-hidden"
+                                    style={{ backgroundColor: chipBg, color: textMain }}
+                                  >
+                                    <span
+                                      className="text-[8.5px] font-medium shrink-0"
+                                      style={{ color: textSub }}
+                                    >
+                                      #{s.setNumber}
+                                    </span>
+                                    <span className="truncate">
+                                      {formatSetWeight(s, entry.unit)}×{s.reps}
+                                    </span>
+                                    {s.assisted && (
+                                      <span
+                                        className="text-[8px] font-medium shrink-0"
+                                        style={{ color: textSub }}
+                                      >
+                                        補
+                                      </span>
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+
+                  {/* MONTHLY AUTO-HEIGHT CARD */}
+                  {monthlyData && (
+                    <>
+                      <div
+                        className="rounded-xl overflow-hidden grid grid-cols-2"
+                        style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
+                      >
+                        <div
+                          className="px-3.5 py-3"
+                          style={{ borderRight: `1px solid ${hairline}` }}
+                        >
+                          <div
+                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            style={{ color: textSub }}
+                          >
+                            WORKOUT DAYS
+                          </div>
+                          <div className="num text-[22px] font-bold tracking-tight leading-tight mt-0.5">
+                            {monthlyData.days}
+                            <span
+                              className="text-[11px] font-medium ml-1"
+                              style={{ color: textSub }}
+                            >
+                              日
+                            </span>
+                          </div>
+                        </div>
+                        <div className="px-3.5 py-3 text-right">
+                          <div
+                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            style={{ color: textSub }}
+                          >
+                            TOTAL VOLUME
+                          </div>
+                          <div className="num text-[18px] font-bold tracking-tight leading-tight mt-1.5 whitespace-nowrap">
+                            {formatVolume(monthlyData.totalVolumeKg)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        className="rounded-xl p-3"
+                        style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
+                      >
+                        <div className="grid grid-cols-7 mb-1.5">
+                          {WEEK_LABELS.map((lbl) => (
+                            <div
+                              key={lbl}
+                              className="text-center text-[9px] font-medium"
+                              style={{ color: textSub }}
+                            >
+                              {lbl}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-7 gap-y-1">
+                          {monthlyData.cells.map((cell) => {
+                            const isMarked = monthlyData.marked.has(cell.dateStr);
+                            return (
+                              <div
+                                key={cell.dateStr}
+                                className="h-6 flex items-center justify-center"
+                              >
+                                <span
+                                  className="num w-5 h-5 rounded-full flex items-center justify-center text-[9.5px] font-semibold"
+                                  style={{
+                                    backgroundColor: isMarked ? accent : 'transparent',
+                                    color: isMarked
+                                      ? '#FFFFFF'
+                                      : cell.inCurrentMonth
+                                        ? textMain
+                                        : isDark
+                                          ? '#475569'
+                                          : '#CBD5E1',
+                                  }}
+                                >
+                                  {cell.day}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* WEIGHT AUTO-HEIGHT CARD */}
+                  {weightData && (
+                    <>
+                      <div
+                        className="rounded-xl overflow-hidden grid grid-cols-2"
+                        style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
+                      >
+                        <div
+                          className="px-3.5 py-3"
+                          style={{ borderRight: `1px solid ${hairline}` }}
+                        >
+                          <div
+                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            style={{ color: textSub }}
+                          >
+                            CHANGE
+                          </div>
+                          <div
+                            className="num text-[22px] font-bold tracking-tight leading-tight mt-0.5 whitespace-nowrap"
+                            style={{ color: accent }}
+                          >
+                            {weightData.records.length > 0
+                              ? `${weightData.delta > 0 ? '+' : ''}${weightData.delta.toFixed(1)}`
+                              : '—'}
+                            <span
+                              className="text-[11px] font-medium ml-1"
+                              style={{ color: textSub }}
+                            >
+                              kg
+                            </span>
+                          </div>
+                        </div>
+                        <div className="px-3.5 py-3 text-right">
+                          <div
+                            className="text-[9px] font-semibold tracking-[0.08em] uppercase"
+                            style={{ color: textSub }}
+                          >
+                            START → CURRENT
+                          </div>
+                          <div className="num text-[13px] font-bold tracking-tight mt-2 whitespace-nowrap">
+                            {weightData.records.length > 0
+                              ? `${weightData.first.toFixed(1)} → ${weightData.last.toFixed(1)} kg`
+                              : '—'}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        className="rounded-xl p-2"
+                        style={{ backgroundColor: surface, border: `1px solid ${hairline}` }}
+                      >
+                        {renderWeightSvg()}
+                      </div>
+                    </>
+                  )}
+
+                  {/* Minimal Footer */}
+                  <div
+                    className="pt-2.5 flex items-center justify-start text-[9px] font-medium tracking-[0.06em]"
+                    style={{ borderTop: `1px solid ${hairline}`, color: textSub }}
+                  >
+                    <span>#TrainingMEMO</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Actions: Share + Save */}
+            <div
+              className="px-4 py-3 border-t border-[rgba(15,23,42,0.07)] bg-white shrink-0 space-y-1.5"
+              style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+            >
+              {feedback && (
+                <div className="text-center text-[11px] font-medium text-[#2563EB]">{feedback}</div>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={generatingAction !== null}
+                  onClick={handleSave}
+                  className="h-11 bg-[#F5F6F8] text-[#111827] rounded-xl font-semibold text-[13px] tracking-tight flex items-center justify-center gap-1.5 active:scale-[0.98] disabled:opacity-60 transition-all"
+                >
+                  {generatingAction === 'save' ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      生成中...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-4 h-4" strokeWidth={1.75} />
+                      画像を保存
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={generatingAction !== null}
+                  onClick={handleShare}
+                  className="h-11 bg-[#111827] text-white rounded-xl font-semibold text-[13px] tracking-tight flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] disabled:opacity-60 transition-all"
+                >
+                  {generatingAction === 'share' ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      生成中...
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-4 h-4" strokeWidth={1.75} />
+                      シェア
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
