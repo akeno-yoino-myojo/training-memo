@@ -251,28 +251,25 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({
                   >
                     <span
                       className={`num w-7 h-7 flex items-center justify-center rounded-full text-[12px] tracking-tight transition-colors ${
-                        isSelected
-                          ? 'bg-[#111827] text-white font-semibold'
-                          : isToday
-                            ? 'ring-1 ring-[#2563EB] text-[#2563EB] font-semibold'
-                            : cell.inCurrentMonth
-                              ? 'text-[#111827] font-medium hover:bg-[#F5F6F8]'
-                              : 'text-[#CBD5E1]'
+                        isSelected && isMarked
+                          ? 'bg-[#2563EB] text-white font-bold ring-2 ring-[#93C5FD]'
+                          : isSelected
+                            ? 'bg-[#111827] text-white font-semibold'
+                            : isMarked && cell.inCurrentMonth
+                              ? `bg-[#DBEAFE] text-[#1D4ED8] font-bold ${
+                                  isToday ? 'ring-1 ring-[#2563EB]' : ''
+                                }`
+                              : isMarked
+                                ? 'bg-[#EFF6FF] text-[#60A5FA] font-semibold'
+                                : isToday
+                                  ? 'ring-1 ring-[#2563EB] text-[#2563EB] font-semibold'
+                                  : cell.inCurrentMonth
+                                    ? 'text-[#111827] font-medium hover:bg-[#F5F6F8]'
+                                    : 'text-[#CBD5E1]'
                       }`}
                     >
                       {cell.day}
                     </span>
-                    <span
-                      className={`absolute bottom-[2px] w-1 h-1 rounded-full transition-opacity ${
-                        isMarked
-                          ? isSelected
-                            ? 'bg-[#60A5FA] opacity-100'
-                            : cell.inCurrentMonth
-                              ? 'bg-[#2563EB] opacity-100'
-                              : 'bg-[#93C5FD] opacity-60'
-                          : 'opacity-0'
-                      }`}
-                    />
                   </button>
                 );
               })}
