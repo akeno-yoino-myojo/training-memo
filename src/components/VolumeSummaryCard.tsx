@@ -56,9 +56,9 @@ export const VolumeSummaryCard: React.FC<VolumeSummaryCardProps> = ({
             <div className="num text-[15px] font-bold tracking-tight text-[#111827] leading-tight mt-0.5 truncate">
               {formatVolume(m.value)}
             </div>
-            <div className="flex items-center gap-1 mt-1 text-[#64748B]">
-              <AnimalIcon animal={m.eq.animal} className="w-3 h-3 text-[#111827] shrink-0" />
-              <span className="num text-[10px] font-medium truncate">
+            <div className="flex items-center gap-1.5 mt-1.5 text-[#111827]">
+              <AnimalIcon animal={m.eq.animal} className="w-6 h-6 text-[#111827] shrink-0" />
+              <span className="num text-[12px] font-semibold truncate">
                 ×{m.eq.count.toFixed(1)}
               </span>
             </div>

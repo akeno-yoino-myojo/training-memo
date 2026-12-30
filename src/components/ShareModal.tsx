@@ -431,7 +431,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                       <img
                         src={logoDataUrl || fallbackLogoUrl}
                         alt="Training MEMO ロゴ"
-                        className="w-8 h-8 object-contain shrink-0 select-none"
+                        className="w-10 h-10 object-contain shrink-0 select-none"
                         draggable={false}
                       />
                       <div className="min-w-0">
@@ -511,7 +511,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                           </div>
                         </div>
                         <div className="px-2.5 py-2 flex items-center justify-center gap-1.5 min-w-0">
-                          <AnimalIcon animal={dailyData.eq.animal} className="w-7 h-7 shrink-0" />
+                          <AnimalIcon animal={dailyData.eq.animal} className="w-8 h-8 shrink-0" />
                           <span className="num text-[15px] font-bold tracking-tight whitespace-nowrap">
                             ×{dailyData.eq.count.toFixed(1)}
                           </span>
@@ -631,7 +631,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                           </div>
                         </div>
                         <div className="px-3 py-2 flex items-center justify-center gap-1.5 min-w-0">
-                          <AnimalIcon animal={monthlyData.eq.animal} className="w-7 h-7 shrink-0" />
+                          <AnimalIcon animal={monthlyData.eq.animal} className="w-8 h-8 shrink-0" />
                           <span className="num text-[16px] font-bold tracking-tight whitespace-nowrap">
                             ×{monthlyData.eq.count.toFixed(1)}
                           </span>

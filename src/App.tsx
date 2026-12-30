@@ -110,7 +110,7 @@ export default function App() {
   if (!ready) {
     return (
       <div className="min-h-[100dvh] bg-[#F5F6F8] flex flex-col items-center justify-center gap-3">
-        <GorillaIcon className="w-16 h-16" showBg />
+        <GorillaIcon className="w-20 h-20" showBg />
         <p className="text-[12px] font-medium text-[#64748B]">読み込み中...</p>
       </div>
     );
@@ -133,7 +133,7 @@ export default function App() {
               </button>
             ) : (
               <div className="flex items-center gap-2 shrink-0">
-                <GorillaIcon className="w-6 h-6" showBg={false} />
+                <GorillaIcon className="w-8 h-8" showBg={false} />
               </div>
             )}
 
